@@ -1,16 +1,16 @@
 html, body {
-  background: transparent;
-  color: #e6d5b8;
-  font-family: Georgia, serif;
-  margin: 0;
-  padding: 10px;
-  height: 100%;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  box-sizing: border-box;
+  background: transparent !important;
+  color: #e6d5b8 !important;
+  font-family: 'Crimson Text', Georgia, serif !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  box-sizing: border-box !important;
 }
 
 .main-content {
@@ -20,10 +20,10 @@ html, body {
 }
 
 h1 {
-  color: #f0e6d2;
-  font-size: 20px;
-  margin: 0 0 6px 0;
-  text-shadow: 0 2px 4px #000;
+  color: #f0e6d2 !important;
+  font-size: 20px !important;
+  margin: 0 0 6px 0 !important;
+  text-shadow: 0 2px 4px #000 !important;
 }
 
 #player-banner {
@@ -41,39 +41,39 @@ h1 {
 }
 
 button {
-  background-color: #ff5e57;
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 14px;
-  font-family: inherit;
-  font-size: 15px;
-  font-weight: bold;
-  cursor: pointer;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5);
+  background-color: #ff5e57 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 8px 14px !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: bold !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
 }
 
 button:hover {
-  background-color: #ff3f34;
+  background-color: #ff3f34 !important;
 }
 
 .video-player {
-  width: 290px;
-  height: 220px;
-  overflow: hidden;
-  position: relative;
-  margin-top: 6px;
-  border-radius: 12px;
-  background: #000;
-  pointer-events: none;
+  width: 290px !important;
+  height: 220px !important;
+  overflow: hidden !important;
+  position: relative !important;
+  margin-top: 6px !important;
+  border-radius: 12px !important;
+  background: transparent !important;
+  pointer-events: none !important;
 }
 
 video#flip_coin {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 200px;
-  height: 200px;
-  transform: translate(-27%, -13%) scale(2.85);
-  transform-origin: center center;
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  width: 200px !important;
+  height: 200px !important;
+  transform: translate(-27%, -13%) scale(2.9) !important;
+  transform-origin: center center !important;
 }
