@@ -1,47 +1,31 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="ru">
 <head>
-    <meta name="google-site-verification" content="S1I4qcfoW2A1k8dXHORT-iA87VEiMAo7JvIoM4a6_qU" />
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Fear and Hunger Coin Toss - By Arkadya</title>
-
-    <script type="text/javascript" src="script.js"></script>
+    <title>Fear and Hunger Coin Toss</title>
     <link rel="stylesheet" href="style.css">
-    <link href="https://fonts.googleapis.com/css2?family=Crimson+Text:ital,wght@0,400;0,600;0,700;1,400;1,600;1,700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <div class="bg-image"></div>
+    <div class="main-content">
+        <h1>Fear and Hunger Coin Toss</h1>
+        <div id="player-banner"></div>
 
-        
-    <div class="main-panel-bg">
-
-        <div class="main-content">
-            <h1>Fear and Hunger Coin Toss</h1>
-
-            <div class="choice">
-                <div class="button-holder">
-                    <button type="button" onclick="normalCoin()" id="one-coin">Flip Coin</button>
-                    <button type="button" onclick="luckyCoin()" id="two-coins">Lucky Coin</button><br><br>
-                </div>
+        <div class="choice">
+            <div class="button-holder">
+                <button type="button" onclick="normalCoin()" id="one-coin">Flip Coin</button>
+                <button type="button" onclick="luckyCoin()" id="two-coins">Lucky Coin</button>
             </div>
-
-
         </div>
-        
-        <div class="video-player">
-            <video id="flip_coin">
-                <source id="video_source" src="assets/flip_heads.mp4" type="video/mp4">
-                Your browser does not support the video tag.
-            </video>
-        </div>
-
-        
-        <pre class="footer-text"> </pre>
     </div>
     
-    
+    <div class="video-player">
+        <video id="flip_coin" playsinline>
+            <source id="video_source" src="assets/flip_heads.mp4" type="video/mp4">
+        </video>
+    </div>
 
+    <script src="script.js"></script>
 </body>
 </html>
+
