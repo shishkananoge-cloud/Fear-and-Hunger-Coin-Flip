@@ -65,18 +65,19 @@ button:hover {
   overflow: hidden !important;
   position: relative !important;
   margin-top: 8px !important;
+  border-radius: 12px !important;
   background: transparent !important;
   pointer-events: none !important;
 }
 
-/* Точная центровка самой монеты внутри рамки */
+/* Точная центровка и масштаб 3.15 */
 video#flip_coin {
   position: absolute !important;
   top: 50% !important;
   left: 50% !important;
   width: 200px !important;
   height: 200px !important;
-  transform: translate(-32%, -22%) scale(3.5) !important;
+  transform: translate(-22%, -5%) scale(3.15) !important;
   transform-origin: center center !important;
   mix-blend-mode: screen !important;
 }
