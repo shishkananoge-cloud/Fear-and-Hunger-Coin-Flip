@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Fear and Hunger Coin Flip",
   "version": "1.0",
-  "description": "Fear and Hunger's Coin Flip mechanic",
+  "description": "Монета из Fear & Hunger",
   "action": {
-    "default_popup": "index.html"
+    "default_popup": "background.html"
   }
 }
