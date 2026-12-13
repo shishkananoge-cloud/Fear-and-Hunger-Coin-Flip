@@ -13,19 +13,18 @@
 
         <div class="choice">
             <div class="button-holder">
-                <button type="button" onclick="normalCoin()" id="one-coin">Flip Coin</button>
-                <button type="button" onclick="luckyCoin()" id="two-coins">Lucky Coin</button>
+                <button type="button" id="one-coin">Flip Coin</button>
+                <button type="button" id="two-coins">Lucky Coin</button>
             </div>
         </div>
     </div>
     
     <div class="video-player">
-        <video id="flip_coin" playsinline>
-            <source id="video_source" src="assets/flip_heads.mp4" type="video/mp4">
+        <video id="flip_coin" playsinline preload="auto">
+            <source id="video_source" src="assets/flip_heads.mp4#t=0.1" type="video/mp4">
         </video>
     </div>
 
     <script type="module" src="script.js"></script>
 </body>
 </html>
-
