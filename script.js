@@ -1,16 +1,32 @@
 let OBR = null;
 const SYNC_EVENT = "coin-flip-room-sync";
 
-function updateBanner(msg) {
-  const el = document.getElementById("player-banner");
-  if (el) el.textContent = msg;
+function updateBanner(msg, showSigil = false) {
+  const textEl = document.getElementById("banner-text");
+  const sigilEl = document.getElementById("banner-sigil");
+
+  if (textEl) textEl.textContent = msg;
+  if (sigilEl) {
+    sigilEl.style.display = showSigil ? "inline-block" : "none";
+  }
 }
 
-function runVideo(file, user) {
+function setViewerMode(isViewer) {
+  const btnHolder = document.querySelector(".button-holder");
+  if (btnHolder) {
+    btnHolder.style.display = isViewer ? "none" : "flex";
+  }
+}
+
+function runVideo(file, user, isPopup = false) {
   const vid = document.getElementById("flip_coin");
   if (!vid) return;
 
-  updateBanner(user ? `Бросает: ${user}` : "Бросок...");
+  if (isPopup) {
+    setViewerMode(true);
+  }
+
+  updateBanner(user ? `Бросает: ${user}` : "Бросок...", Boolean(user || isPopup));
 
   vid.pause();
   vid.muted = false;
@@ -19,7 +35,7 @@ function runVideo(file, user) {
 
   vid.play().catch(() => {
     vid.muted = true;
-    vid.play().catch(() => updateBanner(`Ошибка файла: ${file}`));
+    vid.play().catch(() => updateBanner(`Ошибка файла: ${file}`, false));
   });
 }
 
@@ -32,7 +48,7 @@ async function handleToss(file) {
       OBR.broadcast.sendMessage(SYNC_EVENT, { file, user, id });
     } catch (_) {}
   }
-  runVideo(file, user);
+  runVideo(file, user, false);
 }
 
 function bindButtons() {
@@ -55,6 +71,15 @@ function bindButtons() {
   }
 }
 
+const initialSync = new URLSearchParams(window.location.search).get("sync");
+if (initialSync) {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", () => setViewerMode(true));
+  } else {
+    setViewerMode(true);
+  }
+}
+
 if (document.readyState === "loading") {
   document.addEventListener("DOMContentLoaded", bindButtons);
 } else {
@@ -68,19 +93,20 @@ if (document.readyState === "loading") {
     OBR = mod.default;
 
     OBR.onReady(() => {
-      const query = new URLSearchParams(window.location.search);
-      const raw = query.get("sync");
-      if (raw) {
+      if (initialSync) {
         try {
-          const parsed = JSON.parse(decodeURIComponent(raw));
-          runVideo(parsed.file, parsed.user);
+          const parsed = JSON.parse(decodeURIComponent(initialSync));
+          runVideo(parsed.file, parsed.user, true);
         } catch (_) {}
       }
 
       OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
-        runVideo(ev.data.file, ev.data.user);
+        const isViewerWindow = Boolean(new URLSearchParams(window.location.search).get("sync"));
+        runVideo(ev.data.file, ev.data.user, isViewerWindow);
       });
     });
   } catch (_) {}
 })();
+
+
 
