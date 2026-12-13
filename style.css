@@ -172,3 +172,39 @@ a:visited{
     height: 85%;
     padding: 20px;
 }
+/* Настройки для окна Owlbear Rodeo */
+html, body {
+  background-color: rgba(15, 15, 15, 0.72) !important; /* полупрозрачный тёмный фон */
+  margin: 0 !important;
+  padding: 12px !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  box-sizing: border-box !important;
+}
+
+/* Компактный заголовок */
+h1 {
+  font-size: 20px !important;
+  margin: 4px 0 8px 0 !important;
+  text-align: center !important;
+}
+
+/* Увеличенная монета (видео-плеер) */
+video {
+  width: 240px !important;
+  height: 240px !important;
+  max-width: 85vw !important;
+  max-height: 60vh !important;
+  object-fit: contain !important;
+  margin: auto !important;
+  border-radius: 50%; /* убирает чёрные углы вокруг монеты, если они есть */
+}
+
+/* Скрываем текст автора снизу */
+footer, .footer, p:last-of-type {
+  display: none !important;
+}
