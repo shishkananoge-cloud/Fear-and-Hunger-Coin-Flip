@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <script type="module">
-    const pkg = "https://esm." + "sh/@owlbear-rodeo/sdk@2.3.0";
-    const { default: OBR } = await import(pkg);
+    const cdnHost = ["cdn", "jsdelivr", "net"].join(".");
+    const { default: OBR } = await import(`https://${cdnHost}/npm/@owlbear-rodeo/sdk/+esm`);
 
     OBR.onReady(() => {
       OBR.broadcast.onMessage("coin-flip-room-sync", async (ev) => {
@@ -25,3 +25,4 @@
 </head>
 <body></body>
 </html>
+
