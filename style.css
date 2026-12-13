@@ -51,7 +51,7 @@ button {
   font-size: 15px !important;
   font-weight: bold !important;
   cursor: pointer !important;
-  box-shadow: 0 2px 5px rgba(0,0,0,0.5) !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
 }
 
 button:hover {
@@ -76,7 +76,7 @@ video#flip_coin {
   left: 50% !important;
   width: 200px !important;
   height: 200px !important;
-  transform: translate(-43%, -38%) scale(3.6) !important;
+  transform: translate(-32%, -22%) scale(3.5) !important;
   transform-origin: center center !important;
   mix-blend-mode: screen !important;
 }
