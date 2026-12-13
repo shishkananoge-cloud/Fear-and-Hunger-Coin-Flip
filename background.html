@@ -2,26 +2,15 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8">
-  <script type="module">
-    const cdn = "https://esm." + "sh/@owlbear-rodeo/sdk@2.3.0";
-    const { default: OBR } = await import(cdn);
-
-    OBR.onReady(() => {
-      OBR.broadcast.onMessage("coin-flip-room-sync", async (ev) => {
-        const myId = await OBR.player.getId();
-        if (ev.data.id !== myId) {
-          const payload = encodeURIComponent(JSON.stringify(ev.data));
-          OBR.popover.open({
-            id: "coin-toss-alert",
-            url: "/Fear-and-Hunger-Coin-Flip/index.html?sync=" + payload,
-            height: 340,
-            width: 320,
-            hidePaper: true
-          });
-        }
-      });
-    });
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Монеты</title>
+  <link rel="stylesheet" href="style.css">
 </head>
-<body></body>
+<body>
+  <div class="coins-container">
+    <div class="coin"><span>$</span></div>
+    <div class="coin"><span>$</span></div>
+    <div class="coin"><span>$</span></div>
+  </div>
+</body>
 </html>
