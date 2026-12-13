@@ -1,41 +1,70 @@
-function normalCoin() {
-    var video = document.getElementById("flip_coin");
-    var source = document.getElementById("video_source");
+import OBR from "https://jsdelivr.net";
 
-    var randomNumber = Math.random();
+const CHANNEL = "fh-coin-toss-sync";
 
-    if (randomNumber < 0.5) {
-        source.src = "assets/flip_heads.mp4?nocache=" + new Date().getTime(); // Prevent caching
-    } else {
-        source.src = "assets/flip_tails.mp4?nocache=" + new Date().getTime(); // Prevent caching
+// Функция запуска нужного видео и отображения имени игрока
+function playCoinVideo(videoPath, playerName) {
+    const video = document.getElementById("flip_coin");
+    const source = document.getElementById("video_source");
+    const banner = document.getElementById("player-banner");
+
+    if (banner && playerName) {
+        banner.textContent = `Бросает: ${playerName}`;
     }
 
+    source.src = videoPath + "?nocache=" + new Date().getTime();
     video.load();
-    video.play();
+    video.play().catch(() => {});
 }
 
-function luckyCoin() {
-    var video = document.getElementById("flip_coin");
-    var source = document.getElementById("video_source");
+// Подключаемся к Owlbear Rodeo
+OBR.onReady(() => {
+    // 1. Если окно открылось автоматически после броска другого игрока — сразу крутим его монету
+    const params = new URLSearchParams(window.location.search);
+    const syncData = params.get("sync");
+    if (syncData) {
+        try {
+            const { videoPath, playerName } = JSON.parse(decodeURIComponent(syncData));
+            playCoinVideo(videoPath, playerName);
+        } catch (e) {}
+    }
 
-    // Roll two coins
-    var firstCoin = Math.random() < 0.5 ? "heads" : "tails";
-    var secondCoin = Math.random() < 0.5 ? "heads" : "tails";
+    // 2. Если окно уже было открыто, обновляем монету при новом броске любого игрока
+    OBR.broadcast.onMessage(CHANNEL, (event) => {
+        const { videoPath, playerName } = event.data;
+        playCoinVideo(videoPath, playerName);
+    });
+});
 
-    // Combine the result of two coins
-    var outcome = firstCoin + "_" + secondCoin;
+// Обычный бросок (1 монета)
+window.normalCoin = async function() {
+    const outcome = Math.random() < 0.5 ? "heads" : "tails";
+    const videoPath = `assets/flip_${outcome}.mp4`;
 
-    // Define the video for each possible outcome
-    var outcomesToVideos = {
-        "heads_heads": "assets/flip_heads_heads.mp4",
-        "tails_tails": "assets/flip_tails_tails.mp4",
-        "heads_tails": "assets/flip_heads_tails.mp4",
-        "tails_heads": "assets/flip_tails_heads.mp4"
-    };
+    let playerName = "Игрок";
+    let senderId = "";
+    if (OBR.isAvailable) {
+        playerName = await OBR.player.getName();
+        senderId = await OBR.player.getId();
+        OBR.broadcast.sendMessage(CHANNEL, { videoPath, playerName, senderId });
+    }
 
-    // Set the correct video source based on the outcome
-    source.src = outcomesToVideos[outcome];
+    playCoinVideo(videoPath, playerName);
+};
 
-    video.load(); // Reload the video with the new source
-    video.play(); // Play the video
-}
+// Бросок удачи (Lucky Coin — 2 монеты)
+window.luckyCoin = async function() {
+    const firstCoin = Math.random() < 0.5 ? "heads" : "tails";
+    const secondCoin = Math.random() < 0.5 ? "heads" : "tails";
+    const videoPath = `assets/flip_${firstCoin}_${secondCoin}.mp4`;
+
+    let playerName = "Игрок";
+    let senderId = "";
+    if (OBR.isAvailable) {
+        playerName = await OBR.player.getName();
+        senderId = await OBR.player.getId();
+        OBR.broadcast.sendMessage(CHANNEL, { videoPath, playerName, senderId });
+    }
+
+    playCoinVideo(videoPath, playerName);
+};
