@@ -27,11 +27,22 @@ h1 {
 }
 
 #player-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   font-size: 14px;
   color: #e6d5b8;
-  min-height: 18px;
+  min-height: 20px;
   margin-bottom: 6px;
   text-shadow: 0 1px 3px #000;
+}
+
+#banner-sigil {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+  mix-blend-mode: screen;
 }
 
 .button-holder {
@@ -77,5 +88,6 @@ video#flip_coin {
   transform: translate(-61%, -47%) scale(3.45) !important;
   transform-origin: center center !important;
 }
+
 
 
