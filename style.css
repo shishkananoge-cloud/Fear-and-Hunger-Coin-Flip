@@ -1,79 +1,27 @@
-html, body {
-  background: transparent !important;
-  color: #e6d5b8 !important;
-  font-family: 'Crimson Text', Georgia, serif !important;
-  margin: 0 !important;
-  padding: 10px !important;
-  height: 100% !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  box-sizing: border-box !important;
-}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <script type="module">
+    const pkg = "https://esm." + "sh/@owlbear-rodeo/sdk@2.3.0";
+    const { default: OBR } = await import(pkg);
 
-.main-content {
-  position: relative;
-  z-index: 5;
-  text-align: center;
-}
-
-h1 {
-  color: #f0e6d2 !important;
-  font-size: 20px !important;
-  margin: 0 0 6px 0 !important;
-  text-shadow: 0 2px 4px #000 !important;
-}
-
-#player-banner {
-  font-size: 14px;
-  color: #e6d5b8;
-  min-height: 18px;
-  margin-bottom: 6px;
-  text-shadow: 0 1px 3px #000;
-}
-
-.button-holder {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
-}
-
-button {
-  background-color: #ff5e57 !important;
-  color: #fff !important;
-  border: none !important;
-  border-radius: 6px !important;
-  padding: 8px 14px !important;
-  font-family: inherit !important;
-  font-size: 15px !important;
-  font-weight: bold !important;
-  cursor: pointer !important;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
-}
-
-button:hover {
-  background-color: #ff3f34 !important;
-}
-
-.video-player {
-  width: 290px !important;
-  height: 220px !important;
-  overflow: hidden !important;
-  position: relative !important;
-  margin-top: 6px !important;
-  border-radius: 12px !important;
-  background: transparent !important;
-  pointer-events: none !important;
-}
-
-video#flip_coin {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 200px !important;
-  height: 200px !important;
-  transform: translate(-27%, -13%) scale(2.9) !important;
-  transform-origin: center center !important;
-}
+    OBR.onReady(() => {
+      OBR.broadcast.onMessage("coin-flip-room-sync", async (ev) => {
+        const myId = await OBR.player.getId();
+        if (ev.data.id !== myId) {
+          const payload = encodeURIComponent(JSON.stringify(ev.data));
+          OBR.popover.open({
+            id: "coin-toss-alert",
+            url: "/Fear-and-Hunger-Coin-Flip/index.html?sync=" + payload,
+            height: 390,
+            width: 320,
+            hidePaper: true
+          });
+        }
+      });
+    });
+  </script>
+</head>
+<body></body>
+</html>
