@@ -1,19 +1,21 @@
 let OBR = null;
 const CHANNEL = "fh-coin-toss-sync";
 
-// 1. Сначала регистрируем функции кнопок — они будут работать мгновенно в любом случае
-window.normalCoin = async function() {
-    const outcome = Math.random() < 0.5 ? "heads" : "tails";
-    const videoPath = `assets/flip_${outcome}.mp4`;
-    await triggerFlip(videoPath);
-};
+function playCoinVideo(videoPath, playerName) {
+    const video = document.getElementById("flip_coin");
+    const source = document.getElementById("video_source");
+    const banner = document.getElementById("player-banner");
 
-window.luckyCoin = async function() {
-    const firstCoin = Math.random() < 0.5 ? "heads" : "tails";
-    const secondCoin = Math.random() < 0.5 ? "heads" : "tails";
-    const videoPath = `assets/flip_${firstCoin}_${secondCoin}.mp4`;
-    await triggerFlip(videoPath);
-};
+    if (banner && playerName) {
+        banner.textContent = `Бросает: ${playerName}`;
+    }
+
+    if (source && video) {
+        source.src = videoPath + "?nocache=" + new Date().getTime();
+        video.load();
+        video.play().catch((err) => console.error("Ошибка запуска видео:", err));
+    }
+}
 
 async function triggerFlip(videoPath) {
     let playerName = "";
@@ -29,27 +31,30 @@ async function triggerFlip(videoPath) {
     playCoinVideo(videoPath, playerName);
 }
 
-function playCoinVideo(videoPath, playerName) {
-    const video = document.getElementById("flip_coin");
-    const source = document.getElementById("video_source");
-    const banner = document.getElementById("player-banner");
+// Надёжно привязываем клики к кнопкам по ID
+const btnNormal = document.getElementById("one-coin");
+const btnLucky = document.getElementById("two-coins");
 
-    if (banner && playerName) {
-        banner.textContent = `Бросает: ${playerName}`;
-    }
-
-    if (source && video) {
-        source.src = videoPath + "?nocache=" + new Date().getTime();
-        video.load();
-        video.play().catch(() => {});
-    }
+if (btnNormal) {
+    btnNormal.addEventListener("click", () => {
+        const outcome = Math.random() < 0.5 ? "heads" : "tails";
+        triggerFlip(`assets/flip_${outcome}.mp4`);
+    });
 }
 
-// 2. Безопасно подключаем Owlbear Rodeo SDK в фоне
+if (btnLucky) {
+    btnLucky.addEventListener("click", () => {
+        const firstCoin = Math.random() < 0.5 ? "heads" : "tails";
+        const secondCoin = Math.random() < 0.5 ? "heads" : "tails";
+        triggerFlip(`assets/flip_${firstCoin}_${secondCoin}.mp4`);
+    });
+}
+
+// Безопасно подключаем Owlbear Rodeo SDK
 (async function initOBR() {
     try {
-        const sdkUrl = ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk/+esm"].join(".");
-        const mod = await import(sdkUrl);
+        const host = "cdn.jsdelivr.net";
+        const mod = await import(`https://${host}/npm/@owlbear-rodeo/sdk/+esm`);
         OBR = mod.default;
 
         OBR.onReady(() => {
@@ -68,6 +73,7 @@ function playCoinVideo(videoPath, playerName) {
             });
         });
     } catch (err) {
-        console.warn("Не удалось загрузить OBR SDK:", err);
+        console.warn("OBR SDK не загружен:", err);
     }
 })();
+
