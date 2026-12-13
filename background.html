@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <script type="module">
-    import OBR from "https://jsdelivr.net";
+    const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
+    const { default: OBR } = await import(sdkUrl);
 
     OBR.onReady(() => {
       OBR.broadcast.onMessage("coin-flip-room-sync", async (ev) => {
