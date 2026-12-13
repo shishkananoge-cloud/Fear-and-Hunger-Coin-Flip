@@ -1,13 +1,6 @@
-{
-  "name": "Fear & Hunger Coin Flip",
-  "version": "1.2.3",
-  "manifest_version": 1,
-  "background_url": "/Fear-and-Hunger-Coin-Flip/background.html",
+"manifest_version": 3,
+  "name": "Jumping Coin",
+  "version": "1.0",
+  "description": "Анимация прыгающей монеты",
   "action": {
-    "title": "Монетка Fear & Hunger",
-    "icon": "/Fear-and-Hunger-Coin-Flip/icon.svg",
-    "popover": "/Fear-and-Hunger-Coin-Flip/index.html?v=11",
-    "height": 340,
-    "width": 320
-  }
-}
+    "default_popup": "background.html"
