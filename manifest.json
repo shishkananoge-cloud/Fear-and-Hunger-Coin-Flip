@@ -1,16 +1,17 @@
 {
   "name": "Fear & Hunger Coin Flip",
-  "version": "1.5.2",
+  "version": "1.5.4",
   "manifest_version": 1,
   "background_url": "/Fear-and-Hunger-Coin-Flip/background.html",
   "action": {
     "title": "Монетка Fear & Hunger",
     "icon": "/Fear-and-Hunger-Coin-Flip/sigil.svg",
-    "popover": "/Fear-and-Hunger-Coin-Flip/index.html?v=33",
+    "popover": "/Fear-and-Hunger-Coin-Flip/index.html?v=35",
     "height": 390,
     "width": 320
   }
 }
+
 
 
 
