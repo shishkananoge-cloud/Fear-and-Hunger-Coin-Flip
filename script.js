@@ -1,5 +1,4 @@
-import OBR from "https://jsdelivr.net";
-
+let OBR = null;
 const SYNC_EVENT = "coin-flip-room-sync";
 
 function updateBanner(msg) {
@@ -14,7 +13,8 @@ function runVideo(file, user) {
   updateBanner(user ? `Бросает: ${user}` : "Бросок...");
 
   vid.pause();
-  vid.src = `${file}?nocache=${Date.now()}`;
+  vid.muted = false;
+  vid.src = file;
   vid.currentTime = 0;
 
   vid.play().catch(() => {
@@ -25,7 +25,7 @@ function runVideo(file, user) {
 
 async function handleToss(file) {
   let user = "";
-  if (OBR.isAvailable) {
+  if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
       const id = await OBR.player.getId();
@@ -61,19 +61,26 @@ if (document.readyState === "loading") {
   bindButtons();
 }
 
-OBR.onReady(() => {
-  const query = new URLSearchParams(window.location.search);
-  const raw = query.get("sync");
-  if (raw) {
-    try {
-      const parsed = JSON.parse(decodeURIComponent(raw));
-      runVideo(parsed.file, parsed.user);
-    } catch (_) {}
-  }
+(async () => {
+  try {
+    const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
+    const mod = await import(sdkUrl);
+    OBR = mod.default;
 
-  OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
-    runVideo(ev.data.file, ev.data.user);
-  });
-});
+    OBR.onReady(() => {
+      const query = new URLSearchParams(window.location.search);
+      const raw = query.get("sync");
+      if (raw) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(raw));
+          runVideo(parsed.file, parsed.user);
+        } catch (_) {}
+      }
 
+      OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
+        runVideo(ev.data.file, ev.data.user);
+      });
+    });
+  } catch (_) {}
+})();
 
