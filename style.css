@@ -74,8 +74,9 @@ video#flip_coin {
   left: 50% !important;
   width: 200px !important;
   height: 200px !important;
-  transform: translate(-46%, -25%) scale(2.9) !important;
+  transform: translate(-62%, -38%) scale(2.9) !important;
   transform-origin: center center !important;
 }
+
 
 
