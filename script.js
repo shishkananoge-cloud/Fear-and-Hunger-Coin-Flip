@@ -1,79 +1,78 @@
-let OBR = null;
-const CHANNEL = "fh-coin-toss-sync";
+let obrInstance = null;
+const SYNC_EVENT = "coin-flip-room-sync";
 
-function playCoinVideo(videoPath, playerName) {
-    const video = document.getElementById("flip_coin");
-    const source = document.getElementById("video_source");
-    const banner = document.getElementById("player-banner");
-
-    if (banner && playerName) {
-        banner.textContent = `Бросает: ${playerName}`;
-    }
-
-    if (source && video) {
-        source.src = videoPath + "?nocache=" + new Date().getTime();
-        video.load();
-        video.play().catch((err) => console.error("Ошибка запуска видео:", err));
-    }
+function updateBanner(msg) {
+  const el = document.getElementById("player-banner");
+  if (el) el.textContent = msg;
 }
 
-async function triggerFlip(videoPath) {
-    let playerName = "";
-    if (OBR && OBR.isAvailable) {
-        try {
-            playerName = await OBR.player.getName();
-            const senderId = await OBR.player.getId();
-            OBR.broadcast.sendMessage(CHANNEL, { videoPath, playerName, senderId });
-        } catch (e) {
-            console.warn("Ошибка отправки в OBR:", e);
-        }
-    }
-    playCoinVideo(videoPath, playerName);
+function runVideo(file, user) {
+  const vid = document.getElementById("flip_coin");
+  if (!vid) return;
+
+  updateBanner(user ? `Бросает: ${user}` : "Бросок...");
+
+  vid.pause();
+  vid.src = `${file}?nocache=${Date.now()}`;
+  vid.currentTime = 0;
+
+  vid.play().catch(() => {
+    vid.muted = true;
+    vid.play().catch(() => updateBanner(`Ошибка файла: ${file}`));
+  });
 }
 
-// Надёжно привязываем клики к кнопкам по ID
-const btnNormal = document.getElementById("one-coin");
-const btnLucky = document.getElementById("two-coins");
-
-if (btnNormal) {
-    btnNormal.addEventListener("click", () => {
-        const outcome = Math.random() < 0.5 ? "heads" : "tails";
-        triggerFlip(`assets/flip_${outcome}.mp4`);
-    });
-}
-
-if (btnLucky) {
-    btnLucky.addEventListener("click", () => {
-        const firstCoin = Math.random() < 0.5 ? "heads" : "tails";
-        const secondCoin = Math.random() < 0.5 ? "heads" : "tails";
-        triggerFlip(`assets/flip_${firstCoin}_${secondCoin}.mp4`);
-    });
-}
-
-// Безопасно подключаем Owlbear Rodeo SDK
-(async function initOBR() {
+async function handleToss(file) {
+  let user = "";
+  if (obrInstance && obrInstance.isAvailable) {
     try {
-        const host = "cdn.jsdelivr.net";
-        const mod = await import(`https://${host}/npm/@owlbear-rodeo/sdk/+esm`);
-        OBR = mod.default;
+      user = await obrInstance.player.getName();
+      const id = await obrInstance.player.getId();
+      obrInstance.broadcast.sendMessage(SYNC_EVENT, { file, user, id });
+    } catch (_) {}
+  }
+  runVideo(file, user);
+}
 
-        OBR.onReady(() => {
-            const params = new URLSearchParams(window.location.search);
-            const syncData = params.get("sync");
-            if (syncData) {
-                try {
-                    const { videoPath, playerName } = JSON.parse(decodeURIComponent(syncData));
-                    playCoinVideo(videoPath, playerName);
-                } catch (e) {}
-            }
+window.addEventListener("DOMContentLoaded", () => {
+  const singleBtn = document.getElementById("one-coin");
+  const doubleBtn = document.getElementById("two-coins");
 
-            OBR.broadcast.onMessage(CHANNEL, (event) => {
-                const { videoPath, playerName } = event.data;
-                playCoinVideo(videoPath, playerName);
-            });
-        });
-    } catch (err) {
-        console.warn("OBR SDK не загружен:", err);
-    }
+  if (singleBtn) {
+    singleBtn.onclick = () => {
+      const side = Math.random() < 0.5 ? "heads" : "tails";
+      handleToss(`assets/flip_${side}.mp4`);
+    };
+  }
+
+  if (doubleBtn) {
+    doubleBtn.onclick = () => {
+      const s1 = Math.random() < 0.5 ? "heads" : "tails";
+      const s2 = Math.random() < 0.5 ? "heads" : "tails";
+      handleToss(`assets/flip_${s1}_${s2}.mp4`);
+    };
+  }
+});
+
+(async () => {
+  try {
+    const pkg = "https://esm.sh";
+    const loaded = await import(pkg);
+    obrInstance = loaded.default;
+
+    obrInstance.onReady(() => {
+      const query = new URLSearchParams(window.location.search);
+      const raw = query.get("sync");
+      if (raw) {
+        try {
+          const parsed = JSON.parse(decodeURIComponent(raw));
+          runVideo(parsed.file, parsed.user);
+        } catch (_) {}
+      }
+
+      obrInstance.broadcast.onMessage(SYNC_EVENT, (ev) => {
+        runVideo(ev.data.file, ev.data.user);
+      });
+    });
+  } catch (_) {}
 })();
-
