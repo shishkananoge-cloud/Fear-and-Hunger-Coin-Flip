@@ -1,53 +1,6 @@
-html, body, .main-panel-bg, .main-content, .video-player {
+html, body {
   background: transparent !important;
   background-color: transparent !important;
-  box-shadow: none !important;
-  border: none !important;
-}
-
-html, body {
-  margin: 0 !important;
-  padding: 8px !important;
-  height: 100% !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  box-sizing: border-box !important;
-}
-
-.main-content {
-  position: relative;
-  z-index: 3;
-  text-align: center;
-}
-
-h1 {
-  font-size: 18px !important;
-  margin: 0 0 6px 0 !important;
-  text-shadow: 0 2px 4px #000;
-}
-
-#player-banner {
-  font-size: 13px;
-  color: #e6d5b8;
-  min-height: 18px;
-  margin-bottom: 6px;
-  text-shadow: 0 1px 3px #000;
-}
-
-video#flip_coin {
-  width: 200px !important;
-  height: 200px !important;
-  transform: scale(4.5) !important;
-  transform-origin: center center !important;
-  mix-blend-mode: screen !important;
-  margin-top: 30px !important;
-  pointer-events: none !important;
-}
-html, body {
-  background: transparent !important;
   color: #e6d5b8 !important;
   font-family: 'Crimson Text', Georgia, serif !important;
   margin: 0 !important;
@@ -61,21 +14,31 @@ html, body {
   box-sizing: border-box !important;
 }
 
+.main-content {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+}
+
 h1 {
   color: #f0e6d2 !important;
   font-size: 20px !important;
-  margin: 0 0 8px 0 !important;
+  margin: 0 0 6px 0 !important;
   text-shadow: 0 2px 4px #000 !important;
-  position: relative;
-  z-index: 5;
+}
+
+#player-banner {
+  font-size: 14px;
+  color: #e6d5b8;
+  min-height: 18px;
+  margin-bottom: 6px;
+  text-shadow: 0 1px 3px #000;
 }
 
 .button-holder {
   display: flex;
   gap: 8px;
   justify-content: center;
-  position: relative;
-  z-index: 5;
 }
 
 button {
@@ -95,24 +58,25 @@ button:hover {
   background-color: #ff3f34 !important;
 }
 
-/* Вырезаем чёрный прямоугольник вокруг монеты и делаем фон прозрачным */
+/* Рамка-окно для монеты */
 .video-player {
-  width: 240px !important;
-  height: 150px !important;
+  width: 280px !important;
+  height: 170px !important;
   overflow: hidden !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  margin-top: 15px !important;
-  mix-blend-mode: lighten !important; /* убирает чёрный фон видео */
+  position: relative !important;
+  margin-top: 8px !important;
+  background: transparent !important;
   pointer-events: none !important;
 }
 
+/* Точная центровка самой монеты внутри рамки */
 video#flip_coin {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
   width: 200px !important;
   height: 200px !important;
-  transform: scale(4.2) !important;
+  transform: translate(-43%, -38%) scale(3.6) !important;
   transform-origin: center center !important;
-}
-
+  mix-blend-mode: screen !important;
 }
