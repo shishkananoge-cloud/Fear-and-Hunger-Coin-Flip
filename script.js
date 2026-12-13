@@ -1,4 +1,5 @@
-let obrInstance = null;
+import OBR from "https://jsdelivr.net";
+
 const SYNC_EVENT = "coin-flip-room-sync";
 
 function updateBanner(msg) {
@@ -24,17 +25,17 @@ function runVideo(file, user) {
 
 async function handleToss(file) {
   let user = "";
-  if (obrInstance && obrInstance.isAvailable) {
+  if (OBR.isAvailable) {
     try {
-      user = await obrInstance.player.getName();
-      const id = await obrInstance.player.getId();
-      obrInstance.broadcast.sendMessage(SYNC_EVENT, { file, user, id });
+      user = await OBR.player.getName();
+      const id = await OBR.player.getId();
+      OBR.broadcast.sendMessage(SYNC_EVENT, { file, user, id });
     } catch (_) {}
   }
   runVideo(file, user);
 }
 
-window.addEventListener("DOMContentLoaded", () => {
+function bindButtons() {
   const singleBtn = document.getElementById("one-coin");
   const doubleBtn = document.getElementById("two-coins");
 
@@ -52,27 +53,26 @@ window.addEventListener("DOMContentLoaded", () => {
       handleToss(`assets/flip_${s1}_${s2}.mp4`);
     };
   }
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", bindButtons);
+} else {
+  bindButtons();
+}
+
+OBR.onReady(() => {
+  const query = new URLSearchParams(window.location.search);
+  const raw = query.get("sync");
+  if (raw) {
+    try {
+      const parsed = JSON.parse(decodeURIComponent(raw));
+      runVideo(parsed.file, parsed.user);
+    } catch (_) {}
+  }
+
+  OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
+    runVideo(ev.data.file, ev.data.user);
+  });
 });
 
-(async () => {
-  try {
-    const pkg = "https://esm.sh";
-    const loaded = await import(pkg);
-    obrInstance = loaded.default;
-
-    obrInstance.onReady(() => {
-      const query = new URLSearchParams(window.location.search);
-      const raw = query.get("sync");
-      if (raw) {
-        try {
-          const parsed = JSON.parse(decodeURIComponent(raw));
-          runVideo(parsed.file, parsed.user);
-        } catch (_) {}
-      }
-
-      obrInstance.broadcast.onMessage(SYNC_EVENT, (ev) => {
-        runVideo(ev.data.file, ev.data.user);
-      });
-    });
-  } catch (_) {}
-})();
