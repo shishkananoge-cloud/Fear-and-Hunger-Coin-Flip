@@ -2,29 +2,22 @@ html, body {
   width: 300px;
   height: 300px;
   margin: 0;
-  background-color: #161616;
+  background: #161616;
   display: flex;
   justify-content: center;
   align-items: center;
-  padding-bottom: 85px;
+  padding-bottom: 65px;
   overflow: hidden;
 }
 
-img, .coin {
-  max-width: 165px;
-  height: auto;
+.coin {
+  width: 140px;
+  height: 140px;
   display: block;
-  margin: 0 auto;
-  animation: hop 1s infinite ease-in-out;
+  animation: coinHop 1.1s infinite ease-in-out;
 }
 
-@keyframes hop {
-  0%, 100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-35px);
-  }
+@keyframes coinHop {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-35px) scale(0.96, 1.04); }
 }
-
-
