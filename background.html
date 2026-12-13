@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <script type="module">
+    import OBR from "https://esm.sh";
+
+    OBR.onReady(() => {
+      OBR.broadcast.onMessage("fh-coin-sync", async (event) => {
+        const myId = await OBR.player.getId();
+        // Если бросил другой игрок — открываем у себя всплывающее окно с броском
+        if (event.data.senderId !== myId) {
+          OBR.popover.open({
+            id: "fh-coin-result-popover",
+            url: `/Fear-and-Hunger-Coin-Flip/index.html?result=${encodeURIComponent(JSON.stringify(event.data))}`,
+            height: 340,
+            width: 320,
+            hidePaper: true
+          });
+        }
+      });
+    });
+  </script>
+</head>
+<body></body>
+</html>
