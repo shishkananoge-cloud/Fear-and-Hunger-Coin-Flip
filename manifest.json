@@ -8,6 +8,20 @@
   "version": "1.0.0",
   "manifest_version": 1,
   "action": {
+  "name": "Fear & Hunger Coin Flip",
+  "version": "1.1.0",
+  "manifest_version": 1,
+  "background_url": "/Fear-and-Hunger-Coin-Flip/background.html",
+  "action": {
+    "title": "Монетка Fear & Hunger",
+    "icon": "/Fear-and-Hunger-Coin-Flip/icon.svg",
+    "popover": "/Fear-and-Hunger-Coin-Flip/index.html?v=4",
+    "height": 340,
+    "width": 320,
+    "hidePaper": true
+  }
+}
+
     "title": "Монетка Fear & Hunger",
     "icon": "/Fear-and-Hunger-Coin-Flip/icon.svg",
     "popover": "/Fear-and-Hunger-Coin-Flip/index.html?v=3",
