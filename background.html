@@ -10,23 +10,26 @@
     let timer = null;
     let tokenTimer = null;
 
-    async function showAnimatedCoinOverToken(tokenId, side) {
-      const items = await OBR.scene.items.getItems([tokenId]);
-      const token = items[0];
-      if (!token) return;
+    async function showAnimatedCoinOverToken(tokenId, side, user = "") {
+      const bounds = await OBR.scene.items.getItemBounds([tokenId]);
+      if (!bounds) return;
 
-      const screenPos = await OBR.viewport.transformPoint(token.position);
-      const scale = await OBR.viewport.getScale();
-      const offsetY = Math.max(60, 75 * scale);
+      const topCenterWorld = {
+        x: bounds.center.x,
+        y: bounds.min.y
+      };
+
+      const screenPos = await OBR.viewport.transformPoint(topCenterWorld);
+      const userParam = user ? `&user=${encodeURIComponent(user)}` : "";
 
       await OBR.popover.open({
         id: "fh-token-coin-anim",
-        url: `${BASE_URL}/index.html?tokenSide=${side}`,
-        width: 140,
-        height: 160,
+        url: `${BASE_URL}/index.html?tokenSide=${side}${userParam}`,
+        width: 170,
+        height: 205,
         anchorPosition: {
           left: Math.round(screenPos.x),
-          top: Math.round(screenPos.y - offsetY)
+          top: Math.round(screenPos.y - 8)
         },
         anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
         transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
@@ -37,7 +40,7 @@
       if (tokenTimer) clearTimeout(tokenTimer);
       tokenTimer = setTimeout(() => {
         OBR.popover.close("fh-token-coin-anim");
-      }, 5100);
+      }, 5300);
     }
 
     OBR.onReady(() => {
@@ -56,17 +59,29 @@
           if (!token) return;
 
           const side = Math.random() < 0.5 ? "Head" : "Tail";
-          await showAnimatedCoinOverToken(token.id, side);
-          OBR.broadcast.sendMessage("coin-token-anim-sync", { tokenId: token.id, side });
+          const user = await OBR.player.getName();
+          const role = await OBR.player.getRole();
+          const isSecret = role === "GM" && localStorage.getItem("fh_gm_secret") === "1";
+
+          await showAnimatedCoinOverToken(token.id, side, isSecret ? `Скрыто (${user})` : user);
+
+          // Отправляем остальным игрокам, только если не включён скрытый режим ГМа
+          if (!isSecret) {
+            OBR.broadcast.sendMessage("coin-token-anim-sync", {
+              tokenId: token.id,
+              side,
+              user
+            });
+          }
         }
       });
 
-      // Показ анимации над токеном всем остальным игрокам
+      // Получаем сигнал от другого игрока и показываем монетку строго над его токеном
       OBR.broadcast.onMessage("coin-token-anim-sync", async (ev) => {
-        await showAnimatedCoinOverToken(ev.data.tokenId, ev.data.side);
+        await showAnimatedCoinOverToken(ev.data.tokenId, ev.data.side, ev.data.user);
       });
 
-      // Показ всплывающего окна всем остальным игрокам при броске через верхнюю панель
+      // Получаем открытый бросок из верхнего меню и открываем окно без кнопок у остальных игроков
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const syncStr = encodeURIComponent(JSON.stringify(ev.data));
         await OBR.popover.open({
