@@ -1,7 +1,6 @@
 let OBR = null;
 const SYNC_EVENT = "coin-ab-sync";
 
-// Подключаем ваши точные звуковые файлы из папки assets
 const soundSingle = new Audio("assets/flip_coin.mp3");
 const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
 soundSingle.preload = "auto";
@@ -24,7 +23,7 @@ function playSingleSlot(videoId, sideFile) {
   if (!vid) return;
 
   vid.pause();
-  vid.muted = true; // Звук берём из отдельных mp3, чтобы не было наложения
+  vid.muted = true;
   vid.src = `assets/${sideFile}.webm`;
   vid.currentTime = 0;
 
@@ -35,7 +34,6 @@ function runCombination(a, b, user, isPopup = false) {
   if (isPopup) setViewerMode(true);
   updateBanner(user ? `Бросает: ${user}` : "Бросок...", Boolean(user || isPopup));
 
-  // Запускаем нужный звук мгновенно в момент броска
   const audio = b ? soundLucky : soundSingle;
   audio.currentTime = 0;
   audio.play().catch(() => {});
@@ -52,7 +50,6 @@ function runCombination(a, b, user, isPopup = false) {
 }
 
 async function handleRoll(isLucky) {
-  // Используем точные имена ваших файлов: Head и Tail
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
