@@ -1,3 +1,73 @@
+html, body {
+  background: transparent !important;
+  color: #e6d5b8 !important;
+  font-family: 'Crimson Text', Georgia, serif !important;
+  margin: 0 !important;
+  padding: 10px !important;
+  height: 100% !important;
+  overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  box-sizing: border-box !important;
+}
+
+.main-content {
+  position: relative;
+  z-index: 5;
+  text-align: center;
+}
+
+h1 {
+  color: #f0e6d2 !important;
+  font-size: 18px !important;
+  margin: 0 0 6px 0 !important;
+  text-shadow: 0 2px 4px #000 !important;
+}
+
+#player-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  color: #e6d5b8;
+  min-height: 20px;
+  margin-bottom: 6px;
+  text-shadow: 0 1px 3px #000;
+}
+
+#banner-sigil {
+  width: 18px !important;
+  height: 18px !important;
+  object-fit: contain;
+  mix-blend-mode: screen;
+}
+
+.button-holder {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+button {
+  background-color: #ff5e57 !important;
+  color: #fff !important;
+  border: none !important;
+  border-radius: 6px !important;
+  padding: 8px 14px !important;
+  font-family: inherit !important;
+  font-size: 15px !important;
+  font-weight: bold !important;
+  cursor: pointer !important;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
+}
+
+button:hover {
+  background-color: #ff3f34 !important;
+}
+
 /* Переключатель скрытого броска только для ГМа */
 #gm-controls {
   margin-top: 8px;
@@ -25,36 +95,34 @@ body.viewer-mode #gm-controls {
   display: none !important;
 }
 
-/* Режим живой монетки над токеном: без заголовка, без кнопок, плавное исчезновение за 3 сек */
-body.token-mode {
-  padding: 0 !important;
-  justify-content: center !important;
-  animation: fadeOutCoin 3s ease-out 2.2s forwards;
+/* Прозрачная сцена для 1 или 2 монет ближе друг к другу */
+.coins-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0px;
+  width: 280px;
+  height: 230px;
+  margin-top: 4px;
+  pointer-events: none;
+  background: transparent;
 }
 
-body.token-mode h1,
-body.token-mode .button-holder,
-body.token-mode #gm-controls {
-  display: none !important;
+.coin-slot {
+  width: 114px;
+  height: 220px;
+  overflow: hidden;
+  position: relative;
+  background: transparent;
 }
 
-body.token-mode #player-banner {
-  margin-bottom: 2px !important;
-  font-size: 13px !important;
-}
-
-body.token-mode .coins-stage {
-  width: 150px !important;
-  height: 170px !important;
-  margin-top: 0 !important;
-}
-
-body.token-mode .coin-slot {
-  width: 150px !important;
-  height: 170px !important;
-}
-
-@keyframes fadeOutCoin {
-  0% { opacity: 1; }
-  100% { opacity: 0; }
+.coin-slot video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 135px;
+  transform: translate(-38%, -28%) scale(2.6);
+  transform-origin: center center;
+  background: transparent;
 }
