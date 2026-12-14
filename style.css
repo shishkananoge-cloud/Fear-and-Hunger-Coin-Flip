@@ -98,3 +98,35 @@ button:hover {
   transform-origin: center center;
   background: transparent;
 }
+/* Режим броска над токеном: только монетка и плавное исчезновение за 3 сек */
+body.token-mode {
+  padding: 0 !important;
+  justify-content: center !important;
+  animation: fadeOutCoin 3s ease-out 2.2s forwards;
+}
+
+body.token-mode h1,
+body.token-mode .button-holder {
+  display: none !important;
+}
+
+body.token-mode #player-banner {
+  margin-bottom: 2px !important;
+  font-size: 13px !important;
+}
+
+body.token-mode .coins-stage {
+  width: 150px !important;
+  height: 170px !important;
+  margin-top: 0 !important;
+}
+
+body.token-mode .coin-slot {
+  width: 150px !important;
+  height: 170px !important;
+}
+
+@keyframes fadeOutCoin {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}
