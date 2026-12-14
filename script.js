@@ -51,14 +51,18 @@ async function handleRoll(isLucky) {
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
   const secretBox = document.getElementById("gm-secret-check");
-  const isSecret = isGmUser && secretBox && secretBox.checked;
+  const isSecret = Boolean(isGmUser && secretBox && secretBox.checked);
 
   let user = "";
   if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
       if (!isSecret) {
-        OBR.broadcast.sendMessage(SYNC_EVENT, { a, b, user, tabId: TAB_ID });
+        await OBR.broadcast.sendMessage(
+          SYNC_EVENT,
+          { a, b, user, tabId: TAB_ID },
+          { destination: "REMOTE" }
+        );
       }
     } catch (_) {}
   }
