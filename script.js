@@ -1,7 +1,6 @@
 let OBR = null;
 let isGmUser = false;
 let myConnId = "";
-let revertTimer = null;
 const META_KEY = "fh-coin-toss/rolls";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
 
@@ -23,12 +22,14 @@ function playSingleSlot(videoId, sideFile) {
 
   vid.pause();
   vid.muted = true;
-  vid.removeAttribute("src");
-  vid.load();
   vid.src = `assets/${sideFile}.webm`;
   vid.currentTime = 0;
 
-  vid.play().catch(() => updateBanner(`Ошибка файла: assets/${sideFile}.webm`, false));
+  vid.play().catch((err) => {
+    // Игнорируем техническую отмену при быстром повторном клике
+    if (err && err.name === "AbortError") return;
+    updateBanner(`Ошибка файла: assets/${sideFile}.webm`, false);
+  });
 }
 
 function runCombination(a, b, user = "", isSecret = false) {
@@ -51,12 +52,6 @@ function runCombination(a, b, user = "", isSecret = false) {
 }
 
 async function handleRoll(isLucky) {
-  if (revertTimer) {
-    clearTimeout(revertTimer);
-    revertTimer = null;
-    if (!initialSync) document.body.classList.remove("viewer-mode");
-  }
-
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
@@ -78,18 +73,14 @@ async function handleRoll(isLucky) {
           ts: Date.now()
         };
 
-        // 1. Отправляем через broadcast
         OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
-        // 2. Дублируем в метаданные комнаты под уникальным ID подключения
         const meta = await OBR.room.getMetadata();
         const rolls = Object.assign({}, meta[META_KEY] || {});
         rolls[myConnId] = payload;
         await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
-    } catch (err) {
-      console.error("Sync error:", err);
-    }
+    } catch (_) {}
   }
 
   runCombination(a, b, user, isSecret);
@@ -159,15 +150,7 @@ async function loadObrSdk() {
     const showIncoming = (r) => {
       if (!r || r.connId === myConnId || r.ts <= lastSeenTs) return;
       lastSeenTs = r.ts;
-      document.body.classList.add("viewer-mode");
       runCombination(r.a, r.b, r.user, false);
-
-      if (!initialSync) {
-        if (revertTimer) clearTimeout(revertTimer);
-        revertTimer = setTimeout(() => {
-          document.body.classList.remove("viewer-mode");
-        }, 5000);
-      }
     };
 
     OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showIncoming(ev.data));
