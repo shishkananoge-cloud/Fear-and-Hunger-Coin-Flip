@@ -7,26 +7,35 @@
     const { default: OBR } = await import(cdn);
 
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
+    const META_KEY = "fh-coin-toss/rolls";
     let closeTimer = null;
+    let lastHandledTs = Date.now();
 
-    OBR.onReady(() => {
-      OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
-        const myId = await OBR.player.getId();
-        if (ev.data.senderId && ev.data.senderId === myId) return;
+    OBR.onReady(async () => {
+      const myConnId = await OBR.player.getConnectionId();
 
-        // Проверяем, не открыто ли уже основное меню расширения у этого игрока
-        const isActionOpen = await OBR.action.isOpen();
-        if (isActionOpen) {
-          // Если основное меню уже открыто, оно само покажет бросок через script.js
-          return;
+      OBR.room.onMetadataChange(async (meta) => {
+        const rolls = meta[META_KEY] || {};
+        let newestRoll = null;
+
+        for (const connId in rolls) {
+          const item = rolls[connId];
+          if (item && item.connId !== myConnId && item.ts > lastHandledTs) {
+            if (!newestRoll || item.ts > newestRoll.ts) {
+              newestRoll = item;
+            }
+          }
         }
+
+        if (!newestRoll) return;
+        lastHandledTs = newestRoll.ts;
 
         if (closeTimer) clearTimeout(closeTimer);
 
-        const syncStr = encodeURIComponent(JSON.stringify(ev.data));
+        const syncStr = encodeURIComponent(JSON.stringify(newestRoll));
         await OBR.popover.open({
           id: "coin-toss-alert",
-          url: `${BASE_URL}/index.html?sync=${syncStr}&t=${Date.now()}`,
+          url: `${BASE_URL}/index.html?sync=${syncStr}&t=${newestRoll.ts}`,
           height: 290,
           width: 310,
           hidePaper: false
