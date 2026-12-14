@@ -57,7 +57,6 @@ async function handleRoll(isLucky) {
   if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
-      // Если бросок НЕ скрытый — показываем всем остальным игрокам в комнате
       if (!isSecret) {
         OBR.broadcast.sendMessage(SYNC_EVENT, { a, b, user, tabId: TAB_ID });
       }
@@ -67,19 +66,10 @@ async function handleRoll(isLucky) {
   runCombination(a, b, user, isSecret);
 }
 
-// Мгновенно применяем классы режима до загрузки SDK, чтобы не мелькали кнопки
-const params = new URLSearchParams(window.location.search);
-const initialSync = params.get("sync");
-const initialTokenSide = params.get("tokenSide");
-
+const initialSync = new URLSearchParams(window.location.search).get("sync");
 if (initialSync) {
   const setViewer = () => document.body.classList.add("viewer-mode");
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", setViewer) : setViewer();
-}
-
-if (initialTokenSide) {
-  const setToken = () => document.body.classList.add("token-mode");
-  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", setToken) : setToken();
 }
 
 function bindControls() {
@@ -90,7 +80,6 @@ function bindControls() {
   if (btnOne) btnOne.onclick = () => handleRoll(false);
   if (btnTwo) btnTwo.onclick = () => handleRoll(true);
 
-  // Сохраняем состояние галочки скрытого броска в локальной памяти браузера
   if (secretBox) {
     secretBox.checked = localStorage.getItem("fh_gm_secret") === "1";
     secretBox.onchange = () => {
@@ -108,20 +97,12 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
     OBR = mod.default;
 
     OBR.onReady(async () => {
-      // Проверяем, является ли пользователь ГМом (администратором комнаты)
       const role = await OBR.player.getRole();
       isGmUser = role === "GM";
 
       const gmBox = document.getElementById("gm-controls");
-      if (gmBox && isGmUser && !initialSync && !initialTokenSide) {
+      if (gmBox && isGmUser && !initialSync) {
         gmBox.style.display = "block";
-      }
-
-      if (initialTokenSide) {
-        const tokenUser = params.get("user") || "";
-        document.body.classList.add("token-mode");
-        runCombination(initialTokenSide, null, tokenUser, false);
-        return;
       }
 
       if (initialSync) {
