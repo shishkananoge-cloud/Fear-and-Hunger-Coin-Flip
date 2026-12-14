@@ -89,13 +89,14 @@ button:hover {
   cursor: pointer;
 }
 
-/* Всплывающее окно демонстрации для других игроков: без кнопок и без блока ГМа */
+/* Всплывающее окно демонстрации для других игроков: без заголовка, без кнопок и без блока ГМа */
+body.viewer-mode h1,
 body.viewer-mode .button-holder,
 body.viewer-mode #gm-controls {
   display: none !important;
 }
 
-/* Прозрачная сцена для 1 или 2 монет ближе друг к другу */
+/* Прозрачная сцена для 1 или 2 монет */
 .coins-stage {
   display: flex;
   align-items: center;
