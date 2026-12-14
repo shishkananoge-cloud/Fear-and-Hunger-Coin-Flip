@@ -26,7 +26,6 @@ function playSingleSlot(videoId, sideFile) {
   vid.currentTime = 0;
 
   vid.play().catch((err) => {
-    // Игнорируем техническую отмену при быстром повторном клике
     if (err && err.name === "AbortError") return;
     updateBanner(`Ошибка файла: assets/${sideFile}.webm`, false);
   });
@@ -88,6 +87,7 @@ async function handleRoll(isLucky) {
 
 const initialSync = new URLSearchParams(window.location.search).get("sync");
 if (initialSync) {
+  document.documentElement.classList.add("viewer-mode");
   const setViewer = () => document.body.classList.add("viewer-mode");
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", setViewer) : setViewer();
 }
@@ -145,26 +145,6 @@ async function loadObrSdk() {
         runCombination(parsed.a, parsed.b, parsed.user, false);
       } catch (_) {}
     }
-
-    let lastSeenTs = Date.now();
-    const showIncoming = (r) => {
-      if (!r || r.connId === myConnId || r.ts <= lastSeenTs) return;
-      lastSeenTs = r.ts;
-      runCombination(r.a, r.b, r.user, false);
-    };
-
-    OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showIncoming(ev.data));
-
-    OBR.room.onMetadataChange((meta) => {
-      const rolls = meta[META_KEY] || {};
-      let latest = null;
-      for (const key in rolls) {
-        const r = rolls[key];
-        if (r && r.connId !== myConnId && r.ts > lastSeenTs) {
-          if (!latest || r.ts > latest.ts) latest = r;
-        }
-      }
-      if (latest) showIncoming(latest);
-    });
   });
 })();
+
