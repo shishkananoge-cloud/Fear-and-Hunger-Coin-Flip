@@ -66,10 +66,20 @@ async function handleRoll(isLucky) {
   runCombination(a, b, user, false);
 }
 
-const initialSync = new URLSearchParams(window.location.search).get("sync");
+const params = new URLSearchParams(window.location.search);
+const initialSync = params.get("sync");
+const initialTokenSide = params.get("tokenSide");
+
 if (initialSync) {
   const hide = () => setViewerMode(true);
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", hide) : hide();
+}
+
+if (initialTokenSide) {
+  const applyTokenMode = () => document.body.classList.add("token-mode");
+  document.readyState === "loading"
+    ? document.addEventListener("DOMContentLoaded", applyTokenMode)
+    : applyTokenMode();
 }
 
 function bindButtons() {
@@ -88,10 +98,10 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
     OBR = mod.default;
 
     OBR.onReady(() => {
-      const tokenSide = new URLSearchParams(window.location.search).get("tokenSide");
-      if (tokenSide) {
+      if (initialTokenSide) {
+        const tokenUser = params.get("user") || "";
         document.body.classList.add("token-mode");
-        runCombination(tokenSide, null, "", false);
+        runCombination(initialTokenSide, null, tokenUser, true);
         return;
       }
 
