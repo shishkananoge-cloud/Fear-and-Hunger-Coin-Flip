@@ -4,19 +4,98 @@
   <meta charset="UTF-8">
   <script type="module">
     const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
-    const { default: OBR } = await import(sdkUrl);
+    const { default: OBR, buildImage } = await import(sdkUrl);
 
+    const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
     let timer = null;
 
+    async function spawnCoinAboveToken(token, side) {
+      const fileName = side === "Head" ? "head_result.png" : "tail_result.png";
+      const imgUrl = `${BASE_URL}/assets/${fileName}`;
+      const dpi = await OBR.scene.grid.getDpi();
+
+      const coinItem = buildImage(
+        {
+          url: imgUrl,
+          mime: "image/png",
+          width: 150,
+          height: 150
+        },
+        { dpi: dpi * 1.5, offset: { x: 75, y: 75 } }
+      )
+        .position({ x: token.position.x, y: token.position.y - dpi * 0.85 })
+        .layer("POPOVER")
+        .locked(true)
+        .disableHit(true)
+        .build();
+
+      await OBR.scene.items.addItems([coinItem]);
+
+      const audio = new Audio(`${BASE_URL}/assets/flip_coin.mp3`);
+      audio.play().catch(() => {});
+
+      // Через 1.5 секунды начинаем плавно уменьшать прозрачность за 3 секунды
+      setTimeout(() => {
+        let opacity = 1.0;
+        const fadeInterval = setInterval(async () => {
+          opacity -= 0.033;
+          if (opacity <= 0) {
+            clearInterval(fadeInterval);
+            await OBR.scene.items.deleteItems([coinItem.id]);
+          } else {
+            await OBR.scene.items.updateItems([coinItem.id], (items) => {
+              for (const item of items) {
+                item.style.opacity = Math.max(0, opacity);
+              }
+            });
+          }
+        }, 100);
+      }, 1500);
+    }
+
     OBR.onReady(() => {
+      // Кнопка в меню при клике на токен персонажа
+      OBR.contextMenu.create({
+        id: "fh-token-coin-toss",
+        icons: [
+          {
+            icon: `${BASE_URL}/sigil.svg`,
+            label: "Бросить монетку",
+            filter: {
+              every: [{ key: "layer", value: "CHARACTER" }],
+              max: 1
+            }
+          }
+        ],
+        async onClick(context) {
+          const token = context.items[0];
+          if (!token) return;
+
+          const side = Math.random() < 0.5 ? "Head" : "Tail";
+          const id = await OBR.player.getId();
+
+          await spawnCoinAboveToken(token, side);
+          OBR.broadcast.sendMessage("coin-token-sound", { id });
+        }
+      });
+
+      // Звук для остальных игроков при броске над токеном
+      OBR.broadcast.onMessage("coin-token-sound", async (ev) => {
+        const myId = await OBR.player.getId();
+        if (ev.data.id !== myId) {
+          const audio = new Audio(`${BASE_URL}/assets/flip_coin.mp3`);
+          audio.play().catch(() => {});
+        }
+      });
+
+      // Синхронизация всплывающего окна при броске через верхнее меню
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.id !== myId) {
           const syncStr = encodeURIComponent(JSON.stringify(ev.data));
-          
           await OBR.popover.open({
             id: "coin-toss-alert",
-            url: `/Fear-and-Hunger-Coin-Flip/index.html?sync=${syncStr}`,
+            url: `${BASE_URL}/index.html?sync=${syncStr}`,
             height: 330,
             width: 320,
             hidePaper: true
