@@ -1,8 +1,11 @@
 let OBR = null;
 const SYNC_EVENT = "coin-ab-sync";
 
-// Если ваши файлы в папке assets имеют расширение .mp4, замените "webm" на "mp4"
-const EXT = "webm";
+// Подключаем ваши точные звуковые файлы из папки assets
+const soundSingle = new Audio("assets/flip_coin.mp3");
+const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
+soundSingle.preload = "auto";
+soundLucky.preload = "auto";
 
 function updateBanner(msg, showSigil = false) {
   const textEl = document.getElementById("banner-text");
@@ -16,39 +19,42 @@ function setViewerMode(isViewer) {
   if (btnHolder) btnHolder.style.display = isViewer ? "none" : "flex";
 }
 
-function playSingleSlot(videoId, side, withSound) {
+function playSingleSlot(videoId, sideFile) {
   const vid = document.getElementById(videoId);
   if (!vid) return;
 
   vid.pause();
-  vid.muted = !withSound;
-  vid.src = `assets/${side}.${EXT}`;
+  vid.muted = true; // Звук берём из отдельных mp3, чтобы не было наложения
+  vid.src = `assets/${sideFile}.webm`;
   vid.currentTime = 0;
 
-  vid.play().catch(() => {
-    vid.muted = true;
-    vid.play().catch(() => updateBanner(`Ошибка файла: assets/${side}.${EXT}`, false));
-  });
+  vid.play().catch(() => updateBanner(`Ошибка файла: assets/${sideFile}.webm`, false));
 }
 
 function runCombination(a, b, user, isPopup = false) {
   if (isPopup) setViewerMode(true);
   updateBanner(user ? `Бросает: ${user}` : "Бросок...", Boolean(user || isPopup));
 
+  // Запускаем нужный звук мгновенно в момент броска
+  const audio = b ? soundLucky : soundSingle;
+  audio.currentTime = 0;
+  audio.play().catch(() => {});
+
   const slotB = document.getElementById("slot-b");
   if (b) {
     if (slotB) slotB.style.display = "block";
-    playSingleSlot("coin-a", a, true);
-    playSingleSlot("coin-b", b, false);
+    playSingleSlot("coin-a", a);
+    playSingleSlot("coin-b", b);
   } else {
     if (slotB) slotB.style.display = "none";
-    playSingleSlot("coin-a", a, true);
+    playSingleSlot("coin-a", a);
   }
 }
 
 async function handleRoll(isLucky) {
-  const a = Math.random() < 0.5 ? "heads" : "tails";
-  const b = isLucky ? (Math.random() < 0.5 ? "heads" : "tails") : null;
+  // Используем точные имена ваших файлов: Head и Tail
+  const a = Math.random() < 0.5 ? "Head" : "Tail";
+  const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
   let user = "";
   if (OBR && OBR.isAvailable) {
@@ -98,6 +104,3 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
     });
   } catch (_) {}
 })();
-
-
-
