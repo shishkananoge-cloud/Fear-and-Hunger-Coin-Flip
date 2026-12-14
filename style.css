@@ -1,104 +1,31 @@
-html, body {
-  background: transparent !important;
-  color: #e6d5b8 !important;
-  font-family: 'Crimson Text', Georgia, serif !important;
-  margin: 0 !important;
-  padding: 10px !important;
-  height: 100% !important;
-  overflow: hidden !important;
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  justify-content: flex-start !important;
-  box-sizing: border-box !important;
+/* Переключатель скрытого броска только для ГМа */
+#gm-controls {
+  margin-top: 8px;
 }
 
-.main-content {
-  position: relative;
-  z-index: 5;
-  text-align: center;
-}
-
-h1 {
-  color: #f0e6d2 !important;
-  font-size: 18px !important;
-  margin: 0 0 6px 0 !important;
-  text-shadow: 0 2px 4px #000 !important;
-}
-
-#player-banner {
-  display: flex;
+.gm-toggle {
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  font-size: 14px;
-  color: #e6d5b8;
-  min-height: 20px;
-  margin-bottom: 6px;
-  text-shadow: 0 1px 3px #000;
+  font-size: 13px;
+  color: #d4b886;
+  cursor: pointer;
+  user-select: none;
+  text-shadow: 0 1px 2px #000;
 }
 
-#banner-sigil {
-  width: 18px;
-  height: 18px;
-  object-fit: contain;
-  mix-blend-mode: screen;
+.gm-toggle input {
+  accent-color: #ff5e57;
+  cursor: pointer;
 }
 
-.button-holder {
-  display: flex;
-  gap: 8px;
-  justify-content: center;
+/* Всплывающее окно демонстрации для других игроков: без кнопок и без блока ГМа */
+body.viewer-mode .button-holder,
+body.viewer-mode #gm-controls {
+  display: none !important;
 }
 
-button {
-  background-color: #ff5e57 !important;
-  color: #fff !important;
-  border: none !important;
-  border-radius: 6px !important;
-  padding: 8px 14px !important;
-  font-family: inherit !important;
-  font-size: 15px !important;
-  font-weight: bold !important;
-  cursor: pointer !important;
-  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.5) !important;
-}
-
-button:hover {
-  background-color: #ff3f34 !important;
-}
-
-.coins-stage {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 300px;
-  height: 230px;
-  margin-top: 4px;
-  pointer-events: none;
-  background: transparent;
-}
-
-.coin-slot {
-  width: 142px;
-  height: 220px;
-  overflow: hidden;
-  position: relative;
-  background: transparent;
-}
-
-.coin-slot video {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 240px;
-  height: 135px;
-  transform: translate(-38%, -28%) scale(2.6);
-  transform-origin: center center;
-  background: transparent;
-}
-/* Режим броска над токеном: только монетка и плавное исчезновение за 3 сек */
+/* Режим живой монетки над токеном: без заголовка, без кнопок, плавное исчезновение за 3 сек */
 body.token-mode {
   padding: 0 !important;
   justify-content: center !important;
@@ -106,7 +33,8 @@ body.token-mode {
 }
 
 body.token-mode h1,
-body.token-mode .button-holder {
+body.token-mode .button-holder,
+body.token-mode #gm-controls {
   display: none !important;
 }
 
