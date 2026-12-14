@@ -1,6 +1,7 @@
 let OBR = null;
 let isGmUser = false;
 let myConnId = "";
+let revertTimer = null;
 const META_KEY = "fh-coin-toss/rolls";
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
@@ -49,6 +50,13 @@ function runCombination(a, b, user = "", isSecret = false) {
 }
 
 async function handleRoll(isLucky) {
+  // Если сейчас шёл чужой показ в основном окне — сбрасываем таймер и возвращаем свои кнопки
+  if (revertTimer) {
+    clearTimeout(revertTimer);
+    revertTimer = null;
+    if (!initialSync) document.body.classList.remove("viewer-mode");
+  }
+
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
@@ -61,7 +69,6 @@ async function handleRoll(isLucky) {
       user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
-      // Если бросок открытый — сохраняем его в комнату под уникальным ID этого игрока
       if (!isSecret && myConnId) {
         const meta = await OBR.room.getMetadata();
         const rolls = meta[META_KEY] || {};
@@ -128,10 +135,9 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
         } catch (_) {}
       }
 
-      // Если окно демонстрации уже открыто, оно мгновенно подхватывает следующий бросок
+      // Слушаем броски других игроков даже если основное окно уже открыто
       let lastSeenTs = Date.now();
       OBR.room.onMetadataChange((meta) => {
-        if (!document.body.classList.contains("viewer-mode")) return;
         const rolls = meta[META_KEY] || {};
         let latest = null;
 
@@ -144,7 +150,16 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
 
         if (latest) {
           lastSeenTs = latest.ts;
+          // Временно скрываем кнопки и заголовок на 5 секунд для показа чужого броска
+          document.body.classList.add("viewer-mode");
           runCombination(latest.a, latest.b, latest.user, false);
+
+          if (!initialSync) {
+            if (revertTimer) clearTimeout(revertTimer);
+            revertTimer = setTimeout(() => {
+              document.body.classList.remove("viewer-mode");
+            }, 5000);
+          }
         }
       });
     });
