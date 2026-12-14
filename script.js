@@ -3,6 +3,7 @@ let isGmUser = false;
 let myConnId = "";
 let revertTimer = null;
 const META_KEY = "fh-coin-toss/rolls";
+const BROADCAST_KEY = "fh-coin-toss/broadcast";
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
 const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
@@ -50,7 +51,6 @@ function runCombination(a, b, user = "", isSecret = false) {
 }
 
 async function handleRoll(isLucky) {
-  // Если сейчас шёл чужой показ в основном окне — сбрасываем таймер и возвращаем свои кнопки
   if (revertTimer) {
     clearTimeout(revertTimer);
     revertTimer = null;
@@ -70,18 +70,26 @@ async function handleRoll(isLucky) {
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
       if (!isSecret && myConnId) {
-        const meta = await OBR.room.getMetadata();
-        const rolls = meta[META_KEY] || {};
-        rolls[myConnId] = {
+        const payload = {
           a,
           b,
           user,
           connId: myConnId,
           ts: Date.now()
         };
+
+        // 1. Отправляем через broadcast
+        OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
+
+        // 2. Дублируем в метаданные комнаты под уникальным ID подключения
+        const meta = await OBR.room.getMetadata();
+        const rolls = Object.assign({}, meta[META_KEY] || {});
+        rolls[myConnId] = payload;
         await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
-    } catch (_) {}
+    } catch (err) {
+      console.error("Sync error:", err);
+    }
   }
 
   runCombination(a, b, user, isSecret);
@@ -111,57 +119,69 @@ function bindControls() {
 
 document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", bindControls) : bindControls();
 
+async function loadObrSdk() {
+  const urls = [
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
+    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+  ];
+  for (const url of urls) {
+    try {
+      const mod = await import(url);
+      if (mod && mod.default) return mod.default;
+    } catch (_) {}
+  }
+  return null;
+}
+
 (async () => {
-  try {
-    const cdn = ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".");
-    const mod = await import(cdn);
-    OBR = mod.default;
+  OBR = await loadObrSdk();
+  if (!OBR) return;
 
-    OBR.onReady(async () => {
-      const role = await OBR.player.getRole();
-      isGmUser = role === "GM";
-      myConnId = await OBR.player.getConnectionId();
+  OBR.onReady(async () => {
+    const role = await OBR.player.getRole();
+    isGmUser = role === "GM";
+    myConnId = await OBR.player.getConnectionId();
 
-      const gmBox = document.getElementById("gm-controls");
-      if (gmBox && isGmUser && !initialSync) {
-        gmBox.style.display = "block";
+    const gmBox = document.getElementById("gm-controls");
+    if (gmBox && isGmUser && !initialSync) {
+      gmBox.style.display = "block";
+    }
+
+    if (initialSync) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(initialSync));
+        document.body.classList.add("viewer-mode");
+        runCombination(parsed.a, parsed.b, parsed.user, false);
+      } catch (_) {}
+    }
+
+    let lastSeenTs = Date.now();
+    const showIncoming = (r) => {
+      if (!r || r.connId === myConnId || r.ts <= lastSeenTs) return;
+      lastSeenTs = r.ts;
+      document.body.classList.add("viewer-mode");
+      runCombination(r.a, r.b, r.user, false);
+
+      if (!initialSync) {
+        if (revertTimer) clearTimeout(revertTimer);
+        revertTimer = setTimeout(() => {
+          document.body.classList.remove("viewer-mode");
+        }, 5000);
       }
+    };
 
-      if (initialSync) {
-        try {
-          const parsed = JSON.parse(decodeURIComponent(initialSync));
-          document.body.classList.add("viewer-mode");
-          runCombination(parsed.a, parsed.b, parsed.user, false);
-        } catch (_) {}
+    OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showIncoming(ev.data));
+
+    OBR.room.onMetadataChange((meta) => {
+      const rolls = meta[META_KEY] || {};
+      let latest = null;
+      for (const key in rolls) {
+        const r = rolls[key];
+        if (r && r.connId !== myConnId && r.ts > lastSeenTs) {
+          if (!latest || r.ts > latest.ts) latest = r;
+        }
       }
-
-      // Слушаем броски других игроков даже если основное окно уже открыто
-      let lastSeenTs = Date.now();
-      OBR.room.onMetadataChange((meta) => {
-        const rolls = meta[META_KEY] || {};
-        let latest = null;
-
-        for (const key in rolls) {
-          const r = rolls[key];
-          if (r && r.connId !== myConnId && r.ts > lastSeenTs) {
-            if (!latest || r.ts > latest.ts) latest = r;
-          }
-        }
-
-        if (latest) {
-          lastSeenTs = latest.ts;
-          // Временно скрываем кнопки и заголовок на 5 секунд для показа чужого броска
-          document.body.classList.add("viewer-mode");
-          runCombination(latest.a, latest.b, latest.user, false);
-
-          if (!initialSync) {
-            if (revertTimer) clearTimeout(revertTimer);
-            revertTimer = setTimeout(() => {
-              document.body.classList.remove("viewer-mode");
-            }, 5000);
-          }
-        }
-      });
+      if (latest) showIncoming(latest);
     });
-  } catch (_) {}
+  });
 })();
