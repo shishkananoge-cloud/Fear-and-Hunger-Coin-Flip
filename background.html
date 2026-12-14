@@ -6,24 +6,24 @@
     const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
     const { default: OBR } = await import(sdkUrl);
 
-    let closeTimer = null;
+    let timer = null;
 
     OBR.onReady(() => {
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.id !== myId) {
-          const payload = encodeURIComponent(JSON.stringify(ev.data));
+          const syncStr = encodeURIComponent(JSON.stringify(ev.data));
           
           await OBR.popover.open({
             id: "coin-toss-alert",
-            url: `/Fear-and-Hunger-Coin-Flip/index.html?sync=${payload}`,
+            url: `/Fear-and-Hunger-Coin-Flip/index.html?sync=${syncStr}`,
             height: 330,
             width: 320,
             hidePaper: true
           });
 
-          if (closeTimer) clearTimeout(closeTimer);
-          closeTimer = setTimeout(() => {
+          if (timer) clearTimeout(timer);
+          timer = setTimeout(() => {
             OBR.popover.close("coin-toss-alert");
           }, 6000);
         }
