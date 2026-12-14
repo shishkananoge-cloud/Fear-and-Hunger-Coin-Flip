@@ -38,9 +38,9 @@
           await OBR.popover.open({
             id: "coin-toss-alert",
             url: `${BASE_URL}/index.html?sync=${syncStr}&t=${roll.ts}`,
-            height: 290,
+            height: 280,
             width: 310,
-            hidePaper: false
+            hidePaper: true
           });
 
           closeTimer = setTimeout(() => {
