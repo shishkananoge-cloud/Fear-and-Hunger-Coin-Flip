@@ -1,5 +1,6 @@
 let OBR = null;
 const SYNC_EVENT = "coin-ab-sync";
+const TAB_ID = Math.random().toString(36).slice(2);
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
 const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
@@ -58,7 +59,7 @@ async function handleRoll(isLucky) {
     try {
       user = await OBR.player.getName();
       const id = await OBR.player.getId();
-      OBR.broadcast.sendMessage(SYNC_EVENT, { a, b, user, id });
+      OBR.broadcast.sendMessage(SYNC_EVENT, { a, b, user, id, tabId: TAB_ID });
     } catch (_) {}
   }
 
@@ -82,11 +83,18 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
 
 (async () => {
   try {
-    const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
-    const mod = await import(sdkUrl);
+    const cdn = ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".");
+    const mod = await import(cdn);
     OBR = mod.default;
 
     OBR.onReady(() => {
+      const tokenSide = new URLSearchParams(window.location.search).get("tokenSide");
+      if (tokenSide) {
+        document.body.classList.add("token-mode");
+        runCombination(tokenSide, null, "", false);
+        return;
+      }
+
       if (initialSync) {
         try {
           const parsed = JSON.parse(decodeURIComponent(initialSync));
@@ -95,6 +103,7 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
       }
 
       OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
+        if (ev.data.tabId === TAB_ID) return;
         const isViewerWindow = Boolean(new URLSearchParams(window.location.search).get("sync"));
         runCombination(ev.data.a, ev.data.b, ev.data.user, isViewerWindow);
       });
