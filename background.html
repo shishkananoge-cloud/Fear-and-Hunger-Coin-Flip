@@ -9,7 +9,7 @@
     let closeTimer = null;
 
     OBR.onReady(() => {
-      OBR.broadcast.onMessage("coin-flip-room-sync", async (ev) => {
+      OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.id !== myId) {
           const payload = encodeURIComponent(JSON.stringify(ev.data));
@@ -33,4 +33,3 @@
 </head>
 <body></body>
 </html>
-
