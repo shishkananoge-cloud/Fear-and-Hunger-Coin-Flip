@@ -3,49 +3,66 @@
 <head>
   <meta charset="UTF-8">
   <script type="module">
-    const cdn = ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".");
-    const { default: OBR } = await import(cdn);
+    async function loadObrSdk() {
+      const urls = [
+        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
+        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+      ];
+      for (const url of urls) {
+        try {
+          const mod = await import(url);
+          if (mod && mod.default) return mod.default;
+        } catch (_) {}
+      }
+      return null;
+    }
 
+    const OBR = await loadObrSdk();
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
     const META_KEY = "fh-coin-toss/rolls";
+    const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
     let lastHandledTs = Date.now();
 
-    OBR.onReady(async () => {
-      const myConnId = await OBR.player.getConnectionId();
+    if (OBR) {
+      OBR.onReady(async () => {
+        const myConnId = await OBR.player.getConnectionId();
 
-      OBR.room.onMetadataChange(async (meta) => {
-        const rolls = meta[META_KEY] || {};
-        let newestRoll = null;
+        const triggerPopup = async (roll) => {
+          if (!roll || roll.connId === myConnId || roll.ts <= lastHandledTs) return;
+          lastHandledTs = roll.ts;
 
-        for (const connId in rolls) {
-          const item = rolls[connId];
-          if (item && item.connId !== myConnId && item.ts > lastHandledTs) {
-            if (!newestRoll || item.ts > newestRoll.ts) {
-              newestRoll = item;
+          if (closeTimer) clearTimeout(closeTimer);
+
+          const syncStr = encodeURIComponent(JSON.stringify(roll));
+          await OBR.popover.open({
+            id: "coin-toss-alert",
+            url: `${BASE_URL}/index.html?sync=${syncStr}&t=${roll.ts}`,
+            height: 290,
+            width: 310,
+            hidePaper: false
+          });
+
+          closeTimer = setTimeout(() => {
+            OBR.popover.close("coin-toss-alert").catch(() => {});
+          }, 5500);
+        };
+
+        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => triggerPopup(ev.data));
+
+        OBR.room.onMetadataChange((meta) => {
+          const rolls = meta[META_KEY] || {};
+          let newest = null;
+          for (const id in rolls) {
+            const r = rolls[id];
+            if (r && r.connId !== myConnId && r.ts > lastHandledTs) {
+              if (!newest || r.ts > newest.ts) newest = r;
             }
           }
-        }
-
-        if (!newestRoll) return;
-        lastHandledTs = newestRoll.ts;
-
-        if (closeTimer) clearTimeout(closeTimer);
-
-        const syncStr = encodeURIComponent(JSON.stringify(newestRoll));
-        await OBR.popover.open({
-          id: "coin-toss-alert",
-          url: `${BASE_URL}/index.html?sync=${syncStr}&t=${newestRoll.ts}`,
-          height: 290,
-          width: 310,
-          hidePaper: false
+          if (newest) triggerPopup(newest);
         });
-
-        closeTimer = setTimeout(() => {
-          OBR.popover.close("coin-toss-alert").catch(() => {});
-        }, 5500);
       });
-    });
+    }
   </script>
 </head>
 <body></body>
