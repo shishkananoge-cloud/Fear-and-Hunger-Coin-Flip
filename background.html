@@ -4,67 +4,51 @@
   <meta charset="UTF-8">
   <script type="module">
     const sdkUrl = ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join(".");
-    const { default: OBR, buildImage } = await import(sdkUrl);
+    const { default: OBR } = await import(sdkUrl);
 
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
     let timer = null;
+    let tokenTimer = null;
 
-    async function spawnCoinAboveToken(token, side) {
-      const fileName = side === "Head" ? "head_result.png" : "tail_result.png";
-      const imgUrl = `${BASE_URL}/assets/${fileName}`;
-      const dpi = await OBR.scene.grid.getDpi();
+    async function showAnimatedCoinOverToken(tokenId, side) {
+      const items = await OBR.scene.items.getItems([tokenId]);
+      const token = items[0];
+      if (!token) return;
 
-      const coinItem = buildImage(
-        {
-          url: imgUrl,
-          mime: "image/png",
-          width: 150,
-          height: 150
+      const screenPos = await OBR.viewport.transformPoint(token.position);
+      const scale = await OBR.viewport.getScale();
+      const offsetY = Math.max(60, 75 * scale);
+
+      await OBR.popover.open({
+        id: "fh-token-coin-anim",
+        url: `${BASE_URL}/index.html?tokenSide=${side}`,
+        width: 140,
+        height: 160,
+        anchorPosition: {
+          left: Math.round(screenPos.x),
+          top: Math.round(screenPos.y - offsetY)
         },
-        { dpi: dpi * 1.5, offset: { x: 75, y: 75 } }
-      )
-        .position({ x: token.position.x, y: token.position.y - dpi * 0.85 })
-        .layer("POPOVER")
-        .locked(true)
-        .disableHit(true)
-        .build();
+        anchorOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
+        transformOrigin: { horizontal: "CENTER", vertical: "BOTTOM" },
+        disableClickAway: true,
+        hidePaper: true
+      });
 
-      await OBR.scene.items.addItems([coinItem]);
-
-      const audio = new Audio(`${BASE_URL}/assets/flip_coin.mp3`);
-      audio.play().catch(() => {});
-
-      // Через 1.5 секунды начинаем плавно уменьшать прозрачность за 3 секунды
-      setTimeout(() => {
-        let opacity = 1.0;
-        const fadeInterval = setInterval(async () => {
-          opacity -= 0.033;
-          if (opacity <= 0) {
-            clearInterval(fadeInterval);
-            await OBR.scene.items.deleteItems([coinItem.id]);
-          } else {
-            await OBR.scene.items.updateItems([coinItem.id], (items) => {
-              for (const item of items) {
-                item.style.opacity = Math.max(0, opacity);
-              }
-            });
-          }
-        }, 100);
-      }, 1500);
+      if (tokenTimer) clearTimeout(tokenTimer);
+      tokenTimer = setTimeout(() => {
+        OBR.popover.close("fh-token-coin-anim");
+      }, 5100);
     }
 
     OBR.onReady(() => {
-      // Кнопка в меню при клике на токен персонажа
+      // Кнопка в меню при клике на любой токен/объект (работает вместе с верхней кнопкой)
       OBR.contextMenu.create({
         id: "fh-token-coin-toss",
         icons: [
           {
             icon: `${BASE_URL}/sigil.svg`,
             label: "Бросить монетку",
-            filter: {
-              every: [{ key: "layer", value: "CHARACTER" }],
-              max: 1
-            }
+            filter: { min: 1, max: 1 }
           }
         ],
         async onClick(context) {
@@ -74,21 +58,20 @@
           const side = Math.random() < 0.5 ? "Head" : "Tail";
           const id = await OBR.player.getId();
 
-          await spawnCoinAboveToken(token, side);
-          OBR.broadcast.sendMessage("coin-token-sound", { id });
+          await showAnimatedCoinOverToken(token.id, side);
+          OBR.broadcast.sendMessage("coin-token-anim-sync", { tokenId: token.id, side, id });
         }
       });
 
-      // Звук для остальных игроков при броске над токеном
-      OBR.broadcast.onMessage("coin-token-sound", async (ev) => {
+      // Показ анимации над токеном всем остальным игрокам
+      OBR.broadcast.onMessage("coin-token-anim-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.id !== myId) {
-          const audio = new Audio(`${BASE_URL}/assets/flip_coin.mp3`);
-          audio.play().catch(() => {});
+          await showAnimatedCoinOverToken(ev.data.tokenId, ev.data.side);
         }
       });
 
-      // Синхронизация всплывающего окна при броске через верхнее меню
+      // Показ всплывающего окна всем остальным игрокам при броске с верхней панели
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.id !== myId) {
