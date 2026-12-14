@@ -7,26 +7,34 @@
     const { default: OBR } = await import(cdn);
 
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
-    let timer = null;
+    let closeTimer = null;
 
     OBR.onReady(() => {
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
         const myId = await OBR.player.getId();
         if (ev.data.senderId && ev.data.senderId === myId) return;
 
+        // Проверяем, не открыто ли уже основное меню расширения у этого игрока
+        const isActionOpen = await OBR.action.isOpen();
+        if (isActionOpen) {
+          // Если основное меню уже открыто, оно само покажет бросок через script.js
+          return;
+        }
+
+        if (closeTimer) clearTimeout(closeTimer);
+
         const syncStr = encodeURIComponent(JSON.stringify(ev.data));
         await OBR.popover.open({
           id: "coin-toss-alert",
-          url: `${BASE_URL}/index.html?sync=${syncStr}`,
+          url: `${BASE_URL}/index.html?sync=${syncStr}&t=${Date.now()}`,
           height: 290,
-          width: 320,
-          hidePaper: true
+          width: 310,
+          hidePaper: false
         });
 
-        if (timer) clearTimeout(timer);
-        timer = setTimeout(() => {
-          OBR.popover.close("coin-toss-alert");
-        }, 6000);
+        closeTimer = setTimeout(() => {
+          OBR.popover.close("coin-toss-alert").catch(() => {});
+        }, 5500);
       });
     });
   </script>
