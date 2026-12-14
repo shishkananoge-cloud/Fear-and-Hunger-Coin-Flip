@@ -68,26 +68,33 @@ button:hover {
   background-color: #ff3f34 !important;
 }
 
-.video-player {
-  width: 290px !important;
-  height: 230px !important;
-  overflow: hidden !important;
-  position: relative !important;
-  margin-top: 4px !important;
-  border-radius: 12px !important;
-  background: transparent !important;
-  pointer-events: none !important;
+.coins-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 300px;
+  height: 230px;
+  margin-top: 4px;
+  pointer-events: none;
+  background: transparent;
 }
 
-video#flip_coin {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  width: 200px !important;
-  height: 200px !important;
-  transform: translate(-61%, -47%) scale(3.45) !important;
-  transform-origin: center center !important;
+.coin-slot {
+  width: 142px;
+  height: 220px;
+  overflow: hidden;
+  position: relative;
+  background: transparent;
 }
 
-
-
+.coin-slot video {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 240px;
+  height: 135px;
+  transform: translate(-38%, -28%) scale(2.6);
+  transform-origin: center center;
+  background: transparent;
+}
