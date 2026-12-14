@@ -21,6 +21,8 @@ function playSingleSlot(videoId, sideFile) {
 
   vid.pause();
   vid.muted = true;
+  vid.removeAttribute("src");
+  vid.load();
   vid.src = `assets/${sideFile}.webm`;
   vid.currentTime = 0;
 
@@ -59,7 +61,7 @@ async function handleRoll(isLucky) {
       user = await OBR.player.getName();
       const senderId = await OBR.player.getId();
       if (!isSecret) {
-        OBR.broadcast.sendMessage(SYNC_EVENT, {
+        await OBR.broadcast.sendMessage(SYNC_EVENT, {
           a,
           b,
           user,
@@ -120,11 +122,14 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
         } catch (_) {}
       }
 
-      OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
+      // Если окно уже открыто у другого игрока (хоть как всплывающее, хоть как основное меню),
+      // сразу показываем в нём прилетевший бросок без зависаний
+      OBR.broadcast.onMessage(SYNC_EVENT, async (ev) => {
         if (ev.data.tabId === TAB_ID) return;
-        if (document.body.classList.contains("viewer-mode")) {
-          runCombination(ev.data.a, ev.data.b, ev.data.user, false);
-        }
+        const myId = await OBR.player.getId();
+        if (ev.data.senderId && ev.data.senderId === myId) return;
+
+        runCombination(ev.data.a, ev.data.b, ev.data.user, false);
       });
     });
   } catch (_) {}
