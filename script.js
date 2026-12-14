@@ -57,12 +57,15 @@ async function handleRoll(isLucky) {
   if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
+      const senderId = await OBR.player.getId();
       if (!isSecret) {
-        await OBR.broadcast.sendMessage(
-          SYNC_EVENT,
-          { a, b, user, tabId: TAB_ID },
-          { destination: "REMOTE" }
-        );
+        OBR.broadcast.sendMessage(SYNC_EVENT, {
+          a,
+          b,
+          user,
+          senderId,
+          tabId: TAB_ID
+        });
       }
     } catch (_) {}
   }
