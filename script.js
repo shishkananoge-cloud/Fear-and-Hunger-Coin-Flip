@@ -1,7 +1,7 @@
 let OBR = null;
 let isGmUser = false;
-const SYNC_EVENT = "coin-ab-sync";
-const TAB_ID = Math.random().toString(36).slice(2);
+let myConnId = "";
+const META_KEY = "fh-coin-toss/rolls";
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
 const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
@@ -59,15 +59,20 @@ async function handleRoll(isLucky) {
   if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
-      const senderId = await OBR.player.getId();
-      if (!isSecret) {
-        await OBR.broadcast.sendMessage(SYNC_EVENT, {
+      if (!myConnId) myConnId = await OBR.player.getConnectionId();
+
+      // Если бросок открытый — сохраняем его в комнату под уникальным ID этого игрока
+      if (!isSecret && myConnId) {
+        const meta = await OBR.room.getMetadata();
+        const rolls = meta[META_KEY] || {};
+        rolls[myConnId] = {
           a,
           b,
           user,
-          senderId,
-          tabId: TAB_ID
-        });
+          connId: myConnId,
+          ts: Date.now()
+        };
+        await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
     } catch (_) {}
   }
@@ -108,6 +113,7 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
     OBR.onReady(async () => {
       const role = await OBR.player.getRole();
       isGmUser = role === "GM";
+      myConnId = await OBR.player.getConnectionId();
 
       const gmBox = document.getElementById("gm-controls");
       if (gmBox && isGmUser && !initialSync) {
@@ -122,14 +128,24 @@ document.readyState === "loading" ? document.addEventListener("DOMContentLoaded"
         } catch (_) {}
       }
 
-      // Если окно уже открыто у другого игрока (хоть как всплывающее, хоть как основное меню),
-      // сразу показываем в нём прилетевший бросок без зависаний
-      OBR.broadcast.onMessage(SYNC_EVENT, async (ev) => {
-        if (ev.data.tabId === TAB_ID) return;
-        const myId = await OBR.player.getId();
-        if (ev.data.senderId && ev.data.senderId === myId) return;
+      // Если окно демонстрации уже открыто, оно мгновенно подхватывает следующий бросок
+      let lastSeenTs = Date.now();
+      OBR.room.onMetadataChange((meta) => {
+        if (!document.body.classList.contains("viewer-mode")) return;
+        const rolls = meta[META_KEY] || {};
+        let latest = null;
 
-        runCombination(ev.data.a, ev.data.b, ev.data.user, false);
+        for (const key in rolls) {
+          const r = rolls[key];
+          if (r && r.connId !== myConnId && r.ts > lastSeenTs) {
+            if (!latest || r.ts > latest.ts) latest = r;
+          }
+        }
+
+        if (latest) {
+          lastSeenTs = latest.ts;
+          runCombination(latest.a, latest.b, latest.user, false);
+        }
       });
     });
   } catch (_) {}
