@@ -11,6 +11,9 @@
 
     OBR.onReady(() => {
       OBR.broadcast.onMessage("coin-ab-sync", async (ev) => {
+        const myId = await OBR.player.getId();
+        if (ev.data.senderId && ev.data.senderId === myId) return;
+
         const syncStr = encodeURIComponent(JSON.stringify(ev.data));
         await OBR.popover.open({
           id: "coin-toss-alert",
