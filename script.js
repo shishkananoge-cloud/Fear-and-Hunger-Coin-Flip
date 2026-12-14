@@ -1,90 +1,81 @@
 let OBR = null;
-const SYNC_EVENT = "coin-flip-room-sync";
+const SYNC_EVENT = "coin-ab-sync";
+
+// Если ваши файлы в папке assets имеют расширение .mp4, замените "webm" на "mp4"
+const EXT = "webm";
 
 function updateBanner(msg, showSigil = false) {
   const textEl = document.getElementById("banner-text");
   const sigilEl = document.getElementById("banner-sigil");
-
   if (textEl) textEl.textContent = msg;
-  if (sigilEl) {
-    sigilEl.style.display = showSigil ? "inline-block" : "none";
-  }
+  if (sigilEl) sigilEl.style.display = showSigil ? "inline-block" : "none";
 }
 
 function setViewerMode(isViewer) {
   const btnHolder = document.querySelector(".button-holder");
-  if (btnHolder) {
-    btnHolder.style.display = isViewer ? "none" : "flex";
-  }
+  if (btnHolder) btnHolder.style.display = isViewer ? "none" : "flex";
 }
 
-function runVideo(file, user, isPopup = false) {
-  const vid = document.getElementById("flip_coin");
+function playSingleSlot(videoId, side, withSound) {
+  const vid = document.getElementById(videoId);
   if (!vid) return;
 
-  if (isPopup) {
-    setViewerMode(true);
-  }
-
-  updateBanner(user ? `Бросает: ${user}` : "Бросок...", Boolean(user || isPopup));
-
   vid.pause();
-  vid.muted = false;
-  vid.src = file;
+  vid.muted = !withSound;
+  vid.src = `assets/${side}.${EXT}`;
   vid.currentTime = 0;
 
   vid.play().catch(() => {
     vid.muted = true;
-    vid.play().catch(() => updateBanner(`Ошибка файла: ${file}`, false));
+    vid.play().catch(() => updateBanner(`Ошибка файла: assets/${side}.${EXT}`, false));
   });
 }
 
-async function handleToss(file) {
+function runCombination(a, b, user, isPopup = false) {
+  if (isPopup) setViewerMode(true);
+  updateBanner(user ? `Бросает: ${user}` : "Бросок...", Boolean(user || isPopup));
+
+  const slotB = document.getElementById("slot-b");
+  if (b) {
+    if (slotB) slotB.style.display = "block";
+    playSingleSlot("coin-a", a, true);
+    playSingleSlot("coin-b", b, false);
+  } else {
+    if (slotB) slotB.style.display = "none";
+    playSingleSlot("coin-a", a, true);
+  }
+}
+
+async function handleRoll(isLucky) {
+  const a = Math.random() < 0.5 ? "heads" : "tails";
+  const b = isLucky ? (Math.random() < 0.5 ? "heads" : "tails") : null;
+
   let user = "";
   if (OBR && OBR.isAvailable) {
     try {
       user = await OBR.player.getName();
       const id = await OBR.player.getId();
-      OBR.broadcast.sendMessage(SYNC_EVENT, { file, user, id });
+      OBR.broadcast.sendMessage(SYNC_EVENT, { a, b, user, id });
     } catch (_) {}
   }
-  runVideo(file, user, false);
-}
 
-function bindButtons() {
-  const singleBtn = document.getElementById("one-coin");
-  const doubleBtn = document.getElementById("two-coins");
-
-  if (singleBtn) {
-    singleBtn.onclick = () => {
-      const side = Math.random() < 0.5 ? "heads" : "tails";
-      handleToss(`assets/flip_${side}.mp4`);
-    };
-  }
-
-  if (doubleBtn) {
-    doubleBtn.onclick = () => {
-      const s1 = Math.random() < 0.5 ? "heads" : "tails";
-      const s2 = Math.random() < 0.5 ? "heads" : "tails";
-      handleToss(`assets/flip_${s1}_${s2}.mp4`);
-    };
-  }
+  runCombination(a, b, user, false);
 }
 
 const initialSync = new URLSearchParams(window.location.search).get("sync");
 if (initialSync) {
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => setViewerMode(true));
-  } else {
-    setViewerMode(true);
-  }
+  const hide = () => setViewerMode(true);
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", hide) : hide();
 }
 
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", bindButtons);
-} else {
-  bindButtons();
+function bindButtons() {
+  const btnOne = document.getElementById("one-coin");
+  const btnTwo = document.getElementById("two-coins");
+  if (btnOne) btnOne.onclick = () => handleRoll(false);
+  if (btnTwo) btnTwo.onclick = () => handleRoll(true);
 }
+
+document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", bindButtons) : bindButtons();
 
 (async () => {
   try {
@@ -96,13 +87,13 @@ if (document.readyState === "loading") {
       if (initialSync) {
         try {
           const parsed = JSON.parse(decodeURIComponent(initialSync));
-          runVideo(parsed.file, parsed.user, true);
+          runCombination(parsed.a, parsed.b, parsed.user, true);
         } catch (_) {}
       }
 
       OBR.broadcast.onMessage(SYNC_EVENT, (ev) => {
         const isViewerWindow = Boolean(new URLSearchParams(window.location.search).get("sync"));
-        runVideo(ev.data.file, ev.data.user, isViewerWindow);
+        runCombination(ev.data.a, ev.data.b, ev.data.user, isViewerWindow);
       });
     });
   } catch (_) {}
