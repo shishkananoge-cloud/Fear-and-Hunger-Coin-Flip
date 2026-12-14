@@ -21,12 +21,15 @@
     </div>
   </div>
 
-  <div class="video-player">
-    <video id="flip_coin" playsinline preload="auto"></video>
+  <div class="coins-stage">
+    <div class="coin-slot" id="slot-a">
+      <video id="coin-a" playsinline preload="auto"></video>
+    </div>
+    <div class="coin-slot" id="slot-b" style="display: none;">
+      <video id="coin-b" playsinline preload="auto" muted></video>
+    </div>
   </div>
 
   <script type="module" src="script.js"></script>
 </body>
 </html>
-
-
