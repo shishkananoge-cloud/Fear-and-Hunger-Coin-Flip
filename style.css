@@ -68,7 +68,6 @@ button:hover {
   background-color: #ff3f34 !important;
 }
 
-/* Переключатель скрытого броска только для ГМа */
 #gm-controls {
   margin-top: 8px;
 }
@@ -89,14 +88,15 @@ button:hover {
   cursor: pointer;
 }
 
-/* Всплывающее окно демонстрации для других игроков: без заголовка, без кнопок и без блока ГМа */
+html.viewer-mode h1,
+html.viewer-mode .button-holder,
+html.viewer-mode #gm-controls,
 body.viewer-mode h1,
 body.viewer-mode .button-holder,
 body.viewer-mode #gm-controls {
   display: none !important;
 }
 
-/* Прозрачная сцена для 1 или 2 монет */
 .coins-stage {
   display: flex;
   align-items: center;
