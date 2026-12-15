@@ -55,7 +55,7 @@ async function handleRoll(isLucky) {
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
 
   const secretBox = document.getElementById("gm-secret-check");
-  const isSecret = Boolean(isGmUser && secretBox && secretBox.checked);
+  const isSecret = Boolean(isGmUser && secretBox && secretBox.checked === true);
 
   let user = "";
   if (OBR && OBR.isAvailable) {
@@ -63,12 +63,12 @@ async function handleRoll(isLucky) {
       user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
-      if (!isSecret && myConnId) {
+      if (!isSecret) {
         const payload = {
           a,
           b,
           user,
-          connId: myConnId,
+          connId: myConnId || Math.random().toString(36).slice(2),
           ts: Date.now()
         };
 
@@ -76,7 +76,7 @@ async function handleRoll(isLucky) {
 
         const meta = await OBR.room.getMetadata();
         const rolls = Object.assign({}, meta[META_KEY] || {});
-        rolls[myConnId] = payload;
+        rolls[payload.connId] = payload;
         await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
     } catch (_) {}
@@ -147,4 +147,3 @@ async function loadObrSdk() {
     }
   });
 })();
-
