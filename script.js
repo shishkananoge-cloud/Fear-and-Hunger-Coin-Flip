@@ -68,7 +68,7 @@ async function handleRoll(isLucky) {
 
   let user = myPlayerName;
 
-  // Мгновенно запускаем анимацию в своём окне
+  // Сразу проигрываем бросок в своём меню
   runCombination(a, b, user, isSecret);
 
   if (OBR && isObrReady) {
@@ -93,10 +93,10 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
-        // 1. Мгновенная рассылка по broadcast
+        // 1. Мгновенная трансляция по broadcast
         await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
-        // 2. Дублирование в метаданные комнаты
+        // 2. Дублирующая запись в метаданные комнаты
         await OBR.room.setMetadata({ [META_KEY]: payload }).catch(() => {});
       }
     } catch (_) {}
@@ -134,9 +134,8 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
-    "./obr-sdk.js",
-    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
+    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
   ];
   for (const url of urls) {
     try {
