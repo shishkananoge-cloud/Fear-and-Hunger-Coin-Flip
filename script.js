@@ -2,7 +2,6 @@ let OBR = null;
 let isGmUser = false;
 let myConnId = "";
 let myPlayerName = "";
-const seenRolls = {};
 
 const META_KEY = "fh-coin-toss/rolls";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
@@ -57,17 +56,6 @@ function runCombination(a, b, user = "", isSecret = false) {
   }
 }
 
-function handleIncomingRoll(roll) {
-  if (!roll || !roll.connId || roll.connId === myConnId || roll.secret) return;
-  const prevTs = seenRolls[roll.connId] || 0;
-  if (roll.ts <= prevTs) return;
-  seenRolls[roll.connId] = roll.ts;
-
-  if (!initialSync) {
-    runCombination(roll.a, roll.b, roll.user, false);
-  }
-}
-
 async function handleRoll(isLucky) {
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
@@ -82,6 +70,7 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
+      // Отправляем в комнату только если НЕ включён скрытый бросок ГМ
       if (!isSecret) {
         const payload = {
           a,
@@ -137,8 +126,8 @@ document.readyState === "loading"
 async function loadObrSdk() {
   const urls = [
     "./obr-sdk.js",
-    ["https://esm.sh", "@owlbear-rodeo/sdk@2.3.0"].join("/"),
-    ["https://jsdelivr.net", "@owlbear-rodeo/sdk@2.3.0/+esm"].join("/")
+    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
   ];
   for (const url of urls) {
     try {
@@ -151,10 +140,7 @@ async function loadObrSdk() {
 
 (async () => {
   OBR = await loadObrSdk();
-  if (!OBR) {
-    updateBanner("Нет связи с SDK Owlbear", false);
-    return;
-  }
+  if (!OBR) return;
 
   OBR.onReady(async () => {
     const role = await OBR.player.getRole();
@@ -167,32 +153,13 @@ async function loadObrSdk() {
       gmBox.style.display = "block";
     }
 
-    const initMeta = await OBR.room.getMetadata();
-    const initRolls = initMeta[META_KEY] || {};
-    for (const id in initRolls) {
-      if (initRolls[id] && initRolls[id].ts) {
-        seenRolls[id] = initRolls[id].ts;
-      }
-    }
-
+    // Отрисовка ТОЛЬКО в прозрачном верхнем окне трансляции (?sync=...)
     if (initialSync) {
       try {
         const parsed = JSON.parse(decodeURIComponent(initialSync));
-        if (parsed.connId && parsed.ts) {
-          seenRolls[parsed.connId] = parsed.ts;
-        }
         document.body.classList.add("viewer-mode");
         runCombination(parsed.a, parsed.b, parsed.user, false);
       } catch (_) {}
     }
-
-    OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => handleIncomingRoll(ev.data));
-
-    OBR.room.onMetadataChange((meta) => {
-      const rolls = meta[META_KEY] || {};
-      for (const id in rolls) {
-        handleIncomingRoll(rolls[id]);
-      }
-    });
   });
 })();
