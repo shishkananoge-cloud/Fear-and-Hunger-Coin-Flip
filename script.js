@@ -60,6 +60,7 @@ async function handleRoll(isLucky) {
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
   const ts = Date.now();
+  const rollId = `${ts}-${Math.random().toString(36).slice(2, 8)}`;
 
   const secretBox = document.getElementById("gm-secret-check");
   const isSecret = Boolean(isGmUser && secretBox && secretBox.checked === true);
@@ -70,17 +71,20 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
+      // Если включён скрытый бросок ГМ — не отправляем никуда
       if (!isSecret) {
         const payload = {
+          rollId,
           a,
           b,
           user,
-          connId: myConnId || Math.random().toString(36).slice(2),
+          connId: myConnId || "unknown",
           ts,
           secret: false
         };
 
-        await OBR.broadcast.sendMessage(BROADCAST_KEY, payload);
+        // Отправляем по обоим каналам для мгновенной доставки ГМ и всем игрокам
+        OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
         const meta = await OBR.room.getMetadata();
         const rolls = Object.assign({}, meta[META_KEY] || {});
@@ -125,8 +129,7 @@ document.readyState === "loading"
 async function loadObrSdk() {
   const urls = [
     ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
-    "./obr-sdk.js"
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
   ];
   for (const url of urls) {
     try {
