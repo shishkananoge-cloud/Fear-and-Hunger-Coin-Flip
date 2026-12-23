@@ -20,24 +20,26 @@
 
     const OBR = await loadObrSdk();
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
-    const META_KEY = "fh-coin-toss/last-roll";
+    const META_KEY = "fh-coin-toss/player-roll";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
-    let lastShownRollId = "";
+    const handledRollIds = new Set();
 
     if (OBR) {
       OBR.onReady(async () => {
+        // Запоминаем уже существующие броски всех игроков при входе в комнату
         try {
-          const initMeta = await OBR.room.getMetadata();
-          if (initMeta[META_KEY] && initMeta[META_KEY].rollId) {
-            lastShownRollId = initMeta[META_KEY].rollId;
+          const party = await OBR.party.getPlayers();
+          for (const p of party) {
+            const r = p.metadata && p.metadata[META_KEY];
+            if (r && r.rollId) handledRollIds.add(r.rollId);
           }
         } catch (_) {}
 
         const showFloatingOverlay = async (roll) => {
           if (!roll || !roll.rollId || roll.secret) return;
-          if (roll.rollId === lastShownRollId) return;
-          lastShownRollId = roll.rollId;
+          if (handledRollIds.has(roll.rollId)) return;
+          handledRollIds.add(roll.rollId);
 
           if (closeTimer) clearTimeout(closeTimer);
 
@@ -75,13 +77,16 @@
           }, 5500);
         };
 
+        // 1. Мгновенный приём через broadcast
         OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => {
           showFloatingOverlay(ev.data);
         });
 
-        OBR.room.onMetadataChange((meta) => {
-          if (meta && meta[META_KEY]) {
-            showFloatingOverlay(meta[META_KEY]);
+        // 2. Гарантированный приём через метаданные каждого игрока в группе (работает для всех без прав ГМ)
+        OBR.party.onChange((players) => {
+          for (const p of players) {
+            const r = p.metadata && p.metadata[META_KEY];
+            if (r) showFloatingOverlay(r);
           }
         });
       });
