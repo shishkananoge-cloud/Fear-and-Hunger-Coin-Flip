@@ -3,59 +3,73 @@
 <head>
   <meta charset="UTF-8">
   <script type="module">
-    import OBR from "https://esm.sh";
+    async function loadObrSdk() {
+      const urls = [
+        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
+        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+      ];
+      for (const url of urls) {
+        try {
+          const mod = await import(url);
+          const sdk = mod && (mod.default || mod);
+          if (sdk && typeof sdk.onReady === "function") return sdk;
+        } catch (_) {}
+      }
+      return null;
+    }
 
+    const OBR = await loadObrSdk();
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
     const META_KEY = "fh-coin-toss/last-roll";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
     let lastShownRollId = "";
 
-    OBR.onReady(async () => {
-      // Запоминаем последний бросок, который уже был в комнате до входа
-      try {
-        const initMeta = await OBR.room.getMetadata();
-        if (initMeta[META_KEY] && initMeta[META_KEY].rollId) {
-          lastShownRollId = initMeta[META_KEY].rollId;
-        }
-      } catch (_) {}
+    if (OBR) {
+      OBR.onReady(async () => {
+        try {
+          const initMeta = await OBR.room.getMetadata();
+          if (initMeta[META_KEY] && initMeta[META_KEY].rollId) {
+            lastShownRollId = initMeta[META_KEY].rollId;
+          }
+        } catch (_) {}
 
-      const showFloatingOverlay = async (roll) => {
-        if (!roll || !roll.rollId || roll.secret) return;
-        if (roll.rollId === lastShownRollId) return;
-        lastShownRollId = roll.rollId;
+        const showFloatingOverlay = async (roll) => {
+          if (!roll || !roll.rollId || roll.secret) return;
+          if (roll.rollId === lastShownRollId) return;
+          lastShownRollId = roll.rollId;
 
-        if (closeTimer) clearTimeout(closeTimer);
+          if (closeTimer) clearTimeout(closeTimer);
 
-        const syncStr = encodeURIComponent(JSON.stringify(roll));
-        const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
+          const syncStr = encodeURIComponent(JSON.stringify(roll));
+          const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
 
-        await OBR.popover.open({
-          id: "coin-toss-overlay",
-          url: overlayUrl,
-          height: 240,
-          width: 300,
-          anchorPosition: { left: 260, top: 70 },
-          disableClickAway: true,
-          hidePaper: true
-        }).catch(() => {});
+          await OBR.popover.open({
+            id: "coin-toss-overlay",
+            url: overlayUrl,
+            height: 240,
+            width: 300,
+            anchorPosition: { left: 260, top: 70 },
+            disableClickAway: true,
+            hidePaper: true
+          }).catch(() => {});
 
-        closeTimer = setTimeout(() => {
-          OBR.popover.close("coin-toss-overlay").catch(() => {});
-        }, 5500);
-      };
+          closeTimer = setTimeout(() => {
+            OBR.popover.close("coin-toss-overlay").catch(() => {});
+          }, 5500);
+        };
 
-      // Слушаем оба канала: broadcast (мгновенно) и metadata (гарантированно)
-      OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => {
-        showFloatingOverlay(ev.data);
+        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => {
+          showFloatingOverlay(ev.data);
+        });
+
+        OBR.room.onMetadataChange((meta) => {
+          if (meta && meta[META_KEY]) {
+            showFloatingOverlay(meta[META_KEY]);
+          }
+        });
       });
-
-      OBR.room.onMetadataChange((meta) => {
-        if (meta && meta[META_KEY]) {
-          showFloatingOverlay(meta[META_KEY]);
-        }
-      });
-    });
+    }
   </script>
 </head>
 <body></body>
