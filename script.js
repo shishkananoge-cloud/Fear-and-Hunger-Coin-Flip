@@ -71,19 +71,17 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
-      // Если включён скрытый бросок ГМ — не отправляем никуда
       if (!isSecret) {
         const payload = {
           rollId,
           a,
           b,
           user,
-          connId: myConnId || "unknown",
+          connId: myConnId || "player",
           ts,
           secret: false
         };
 
-        // Отправляем по обоим каналам для мгновенной доставки ГМ и всем игрокам
         OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
         const meta = await OBR.room.getMetadata();
@@ -165,3 +163,4 @@ async function loadObrSdk() {
     }
   });
 })();
+
