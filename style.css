@@ -18,7 +18,7 @@ html, body {
   text-align: center;
   padding: 14px 12px 6px 12px;
   position: relative;
-  z-index: 2;
+  z-index: 5;
 }
 
 h1 {
@@ -92,16 +92,17 @@ button:active {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 0px;
+  gap: 16px;
   height: 210px;
-  margin-top: -8px;
+  margin-top: -10px;
   position: relative;
   z-index: 1;
+  pointer-events: none;
 }
 
 .coin-slot {
-  width: 150px;
-  height: 180px;
+  width: 120px;
+  height: 150px;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -112,11 +113,12 @@ button:active {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  transform: scale(1.65);
+  transform: scale(5.5);
+  transform-origin: center center;
   pointer-events: none;
 }
 
-/* Прозрачный режим трансляции сверху экрана (без кнопок и заголовка) */
+/* Прозрачный режим трансляции сверху экрана (без кнопок, заголовка и фона) */
 html.viewer-mode,
 body.viewer-mode {
   background: transparent !important;
@@ -134,16 +136,16 @@ body.viewer-mode .main-content {
 }
 
 body.viewer-mode #player-banner {
-  background: rgba(18, 16, 15, 0.88);
-  border: 1px solid rgba(184, 155, 102, 0.65);
+  background: rgba(18, 16, 15, 0.9);
+  border: 1px solid rgba(184, 155, 102, 0.75);
   border-radius: 6px;
-  padding: 4px 12px;
-  margin: 0 auto 2px auto;
+  padding: 5px 14px;
+  margin: 0 auto 4px auto;
   display: inline-flex;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.75);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.8);
 }
 
 body.viewer-mode .coins-stage {
   height: 185px;
-  margin-top: -6px;
+  margin-top: -8px;
 }
