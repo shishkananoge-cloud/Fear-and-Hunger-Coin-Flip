@@ -27,7 +27,9 @@
 
     if (OBR) {
       OBR.onReady(async () => {
-        // Запоминаем уже лежащие в комнате старые rollId при входе, чтобы не показывать их при загрузке
+        const myConnId = await OBR.player.getConnectionId();
+
+        // Игнорируем старые броски, уже лежащие в комнате до нашего входа
         const initMeta = await OBR.room.getMetadata();
         const initRolls = initMeta[META_KEY] || {};
         for (const id in initRolls) {
@@ -41,10 +43,13 @@
           if (handledIds.has(roll.rollId)) return;
           handledIds.add(roll.rollId);
 
+          // Не дублируем всплывающее окно тому, кто сам сделал бросок
+          if (roll.connId && roll.connId === myConnId) return;
+
           if (closeTimer) clearTimeout(closeTimer);
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
-          const overlayUrl = `${BASE_URL}/index.html?v=330&sync=${syncStr}&r=${roll.rollId}`;
+          const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}&r=${roll.rollId}`;
 
           try {
             await OBR.popover.open({
@@ -88,4 +93,3 @@
 </head>
 <body></body>
 </html>
-
