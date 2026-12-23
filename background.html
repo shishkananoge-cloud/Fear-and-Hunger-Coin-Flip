@@ -5,8 +5,8 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
-        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
-        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+        "https://esm.sh",
+        "https://jsdelivr.net"
       ];
       for (const url of urls) {
         try {
@@ -22,22 +22,33 @@
     const META_KEY = "fh-coin-toss/rolls";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
-    let lastHandledTs = Date.now();
+    const seenByPlayer = {};
 
     if (OBR) {
       OBR.onReady(async () => {
         const myConnId = await OBR.player.getConnectionId();
 
+        // Запоминаем уже существующие старые броски при входе, чтобы не спамить ими при загрузке
+        const initMeta = await OBR.room.getMetadata();
+        const initRolls = initMeta[META_KEY] || {};
+        for (const id in initRolls) {
+          if (initRolls[id] && initRolls[id].ts) {
+            seenByPlayer[id] = initRolls[id].ts;
+          }
+        }
+
         const triggerPopup = async (roll) => {
-          if (!roll || roll.connId === myConnId || roll.ts <= lastHandledTs) return;
-          lastHandledTs = roll.ts;
+          if (!roll || !roll.connId || roll.connId === myConnId) return;
+          const prevTs = seenByPlayer[roll.connId] || 0;
+          if (roll.ts <= prevTs) return;
+          seenByPlayer[roll.connId] = roll.ts;
 
           if (closeTimer) clearTimeout(closeTimer);
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           await OBR.popover.open({
             id: "coin-toss-alert",
-            url: `${BASE_URL}/index.html?sync=${syncStr}&t=${roll.ts}`,
+            url: `${BASE_URL}/index.html?v=241&sync=${syncStr}&t=${roll.ts}`,
             height: 270,
             width: 300,
             disableClickAway: true,
@@ -56,7 +67,8 @@
           let newest = null;
           for (const id in rolls) {
             const r = rolls[id];
-            if (r && r.connId !== myConnId && r.ts > lastHandledTs) {
+            const prevTs = seenByPlayer[id] || 0;
+            if (r && r.connId !== myConnId && r.ts > prevTs) {
               if (!newest || r.ts > newest.ts) newest = r;
             }
           }
