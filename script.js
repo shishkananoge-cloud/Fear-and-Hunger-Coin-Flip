@@ -99,9 +99,7 @@ async function handleRoll(isLucky) {
         rolls[payload.connId] = payload;
         await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
-    } catch (e) {
-      console.error("OBR send error:", e);
-    }
+    } catch (_) {}
   }
 
   runCombination(a, b, user, isSecret);
@@ -139,16 +137,14 @@ document.readyState === "loading"
 async function loadObrSdk() {
   const urls = [
     "./obr-sdk.js",
-    "https://jsdelivr.net",
-    "https://esm.sh"
+    ["https://esm.sh", "@owlbear-rodeo/sdk@2.3.0"].join("/"),
+    ["https://jsdelivr.net", "@owlbear-rodeo/sdk@2.3.0/+esm"].join("/")
   ];
   for (const url of urls) {
     try {
       const mod = await import(url);
       if (mod && mod.default) return mod.default;
-    } catch (e) {
-      console.warn("SDK load failed:", url, e);
-    }
+    } catch (_) {}
   }
   return null;
 }
