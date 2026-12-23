@@ -1,4 +1,5 @@
 let OBR = null;
+let isObrReady = false;
 let isGmUser = false;
 let myConnId = "";
 let myPlayerName = "";
@@ -67,10 +68,10 @@ async function handleRoll(isLucky) {
 
   let user = myPlayerName;
 
-  // Сразу запускаем анимацию у себя, не заставляя игрока ждать сеть
+  // Мгновенно запускаем анимацию в своём окне
   runCombination(a, b, user, isSecret);
 
-  if (OBR && OBR.isAvailable) {
+  if (OBR && isObrReady) {
     try {
       if (!user) {
         user = await OBR.player.getName();
@@ -92,10 +93,10 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
-        // 1. Мгновенная рассылка всем остальным в комнате
+        // 1. Мгновенная рассылка по broadcast
         await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
-        // 2. Дублирование в метаданные комнаты как гарантированный резервный канал
+        // 2. Дублирование в метаданные комнаты
         await OBR.room.setMetadata({ [META_KEY]: payload }).catch(() => {});
       }
     } catch (_) {}
@@ -133,6 +134,7 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
+    "./obr-sdk.js",
     ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
     ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
   ];
@@ -148,9 +150,13 @@ async function loadObrSdk() {
 
 (async () => {
   OBR = await loadObrSdk();
-  if (!OBR) return;
+  if (!OBR) {
+    updateBanner("Ошибка загрузки SDK", false);
+    return;
+  }
 
   OBR.onReady(async () => {
+    isObrReady = true;
     const role = await OBR.player.getRole();
     isGmUser = role === "GM";
     myConnId = await OBR.player.getConnectionId();
