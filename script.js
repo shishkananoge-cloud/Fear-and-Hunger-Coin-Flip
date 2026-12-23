@@ -138,9 +138,9 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
+    "./obr-sdk.js",
     "https://jsdelivr.net",
-    "https://esm.sh",
-    "https://unpkg.com"
+    "https://esm.sh"
   ];
   for (const url of urls) {
     try {
