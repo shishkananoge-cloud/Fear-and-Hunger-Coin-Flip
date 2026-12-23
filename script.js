@@ -1,4 +1,5 @@
-let OBR = null;
+import OBR from "https://esm.sh";
+
 let isObrReady = false;
 let isGmUser = false;
 let myConnId = "";
@@ -68,10 +69,9 @@ async function handleRoll(isLucky) {
 
   let user = myPlayerName;
 
-  // Сразу проигрываем бросок в своём меню
   runCombination(a, b, user, isSecret);
 
-  if (OBR && isObrReady) {
+  if (isObrReady) {
     try {
       if (!user) {
         user = await OBR.player.getName();
@@ -93,10 +93,7 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
-        // 1. Мгновенная трансляция по broadcast
         await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
-
-        // 2. Дублирующая запись в метаданные комнаты
         await OBR.room.setMetadata({ [META_KEY]: payload }).catch(() => {});
       }
     } catch (_) {}
@@ -132,46 +129,23 @@ document.readyState === "loading"
   ? document.addEventListener("DOMContentLoaded", bindControls)
   : bindControls();
 
-async function loadObrSdk() {
-  const urls = [
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
-    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
-  ];
-  for (const url of urls) {
+OBR.onReady(async () => {
+  isObrReady = true;
+  const role = await OBR.player.getRole();
+  isGmUser = role === "GM";
+  myConnId = await OBR.player.getConnectionId();
+  myPlayerName = await OBR.player.getName();
+
+  const gmBox = document.getElementById("gm-controls");
+  if (gmBox && isGmUser && !initialSync) {
+    gmBox.style.display = "block";
+  }
+
+  if (initialSync) {
     try {
-      const mod = await import(url);
-      const sdk = mod && (mod.default || mod);
-      if (sdk && typeof sdk.onReady === "function") return sdk;
+      const parsed = JSON.parse(decodeURIComponent(initialSync));
+      document.body.classList.add("viewer-mode");
+      runCombination(parsed.a, parsed.b, parsed.user, false);
     } catch (_) {}
   }
-  return null;
-}
-
-(async () => {
-  OBR = await loadObrSdk();
-  if (!OBR) {
-    updateBanner("Ошибка загрузки SDK", false);
-    return;
-  }
-
-  OBR.onReady(async () => {
-    isObrReady = true;
-    const role = await OBR.player.getRole();
-    isGmUser = role === "GM";
-    myConnId = await OBR.player.getConnectionId();
-    myPlayerName = await OBR.player.getName();
-
-    const gmBox = document.getElementById("gm-controls");
-    if (gmBox && isGmUser && !initialSync) {
-      gmBox.style.display = "block";
-    }
-
-    if (initialSync) {
-      try {
-        const parsed = JSON.parse(decodeURIComponent(initialSync));
-        document.body.classList.add("viewer-mode");
-        runCombination(parsed.a, parsed.b, parsed.user, false);
-      } catch (_) {}
-    }
-  });
-})();
+});
