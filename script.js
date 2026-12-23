@@ -82,12 +82,16 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
-        OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
+        OBR.broadcast.sendMessage(BROADCAST_KEY, payload, { destination: "ALL" }).catch(() => {});
 
         const meta = await OBR.room.getMetadata();
-        const rolls = Object.assign({}, meta[META_KEY] || {});
-        rolls[payload.connId] = payload;
-        await OBR.room.setMetadata({ [META_KEY]: rolls });
+        const prevRolls = meta[META_KEY] || {};
+        const keys = Object.keys(prevRolls).slice(-4);
+        const nextRolls = {};
+        for (const k of keys) nextRolls[k] = prevRolls[k];
+        nextRolls[rollId] = payload;
+
+        await OBR.room.setMetadata({ [META_KEY]: nextRolls });
       }
     } catch (_) {}
   }
@@ -163,4 +167,3 @@ async function loadObrSdk() {
     }
   });
 })();
-
