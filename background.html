@@ -20,36 +20,39 @@
 
     const OBR = await loadObrSdk();
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
-    const META_KEY = "fh-coin-toss/rolls";
+    const META_KEY = "fh-coin-toss/last-roll";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
-    const handledIds = new Set();
+    let lastShownRollId = "";
 
     if (OBR) {
       OBR.onReady(async () => {
         const myConnId = await OBR.player.getConnectionId();
 
-        // Игнорируем старые броски, уже лежащие в комнате до нашего входа
-        const initMeta = await OBR.room.getMetadata();
-        const initRolls = initMeta[META_KEY] || {};
-        for (const id in initRolls) {
-          if (initRolls[id] && initRolls[id].rollId) {
-            handledIds.add(initRolls[id].rollId);
+        // Запоминаем ID последнего броска при входе в комнату, чтобы не показывать старый бросок
+        try {
+          const initMeta = await OBR.room.getMetadata();
+          if (initMeta[META_KEY] && initMeta[META_KEY].rollId) {
+            lastShownRollId = initMeta[META_KEY].rollId;
           }
-        }
+        } catch (_) {}
 
         const showFloatingOverlay = async (roll) => {
           if (!roll || !roll.rollId || roll.secret) return;
-          if (handledIds.has(roll.rollId)) return;
-          handledIds.add(roll.rollId);
+          if (roll.rollId === lastShownRollId) return;
+          lastShownRollId = roll.rollId;
 
-          // Не дублируем всплывающее окно тому, кто сам сделал бросок
+          // Не показываем дубль самому бросающему (он видит бросок в своём меню)
           if (roll.connId && roll.connId === myConnId) return;
 
           if (closeTimer) clearTimeout(closeTimer);
 
+          // Закрываем предыдущий оверлей, чтобы новый бросок гарантированно отрисовался
+          await OBR.popover.close("coin-toss-overlay").catch(() => {});
+          await new Promise((r) => setTimeout(r, 80));
+
           const syncStr = encodeURIComponent(JSON.stringify(roll));
-          const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}&r=${roll.rollId}`;
+          const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
 
           try {
             await OBR.popover.open({
@@ -79,12 +82,13 @@
           }, 5500);
         };
 
-        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showFloatingOverlay(ev.data));
+        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => {
+          showFloatingOverlay(ev.data);
+        });
 
         OBR.room.onMetadataChange((meta) => {
-          const rolls = meta[META_KEY] || {};
-          for (const id in rolls) {
-            showFloatingOverlay(rolls[id]);
+          if (meta && meta[META_KEY]) {
+            showFloatingOverlay(meta[META_KEY]);
           }
         });
       });
