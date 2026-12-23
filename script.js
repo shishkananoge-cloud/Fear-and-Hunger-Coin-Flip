@@ -63,7 +63,6 @@ function handleIncomingRoll(roll) {
   if (roll.ts <= prevTs) return;
   seenRolls[roll.connId] = roll.ts;
 
-  // Если у игрока вручную открыта вкладка расширения, обновляем и её
   if (!initialSync) {
     runCombination(roll.a, roll.b, roll.user, false);
   }
@@ -83,7 +82,6 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
-      // Если включён скрытый бросок ГМ — не отправляем ни в broadcast, ни в metadata
       if (!isSecret) {
         const payload = {
           a,
@@ -101,7 +99,9 @@ async function handleRoll(isLucky) {
         rolls[payload.connId] = payload;
         await OBR.room.setMetadata({ [META_KEY]: rolls });
       }
-    } catch (_) {}
+    } catch (e) {
+      console.error("OBR send error:", e);
+    }
   }
 
   runCombination(a, b, user, isSecret);
@@ -138,21 +138,27 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
-    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+    "https://jsdelivr.net",
+    "https://esm.sh",
+    "https://unpkg.com"
   ];
   for (const url of urls) {
     try {
       const mod = await import(url);
       if (mod && mod.default) return mod.default;
-    } catch (_) {}
+    } catch (e) {
+      console.warn("SDK load failed:", url, e);
+    }
   }
   return null;
 }
 
 (async () => {
   OBR = await loadObrSdk();
-  if (!OBR) return;
+  if (!OBR) {
+    updateBanner("Нет связи с SDK Owlbear", false);
+    return;
+  }
 
   OBR.onReady(async () => {
     const role = await OBR.player.getRole();
