@@ -127,3 +127,35 @@ body.viewer-mode #gm-controls {
   transform-origin: center center;
   background: transparent;
 }
+/* Прозрачный режим трансляции сверху экрана (как кубы в OBR) */
+html.viewer-mode,
+body.viewer-mode {
+  background: transparent !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  overflow: hidden;
+}
+
+body.viewer-mode h1,
+body.viewer-mode .button-holder,
+body.viewer-mode #gm-controls {
+  display: none !important;
+}
+
+body.viewer-mode .main-content {
+  background: transparent !important;
+  padding: 6px 0 0 0 !important;
+}
+
+body.viewer-mode #player-banner {
+  background: rgba(18, 16, 15, 0.88);
+  border: 1px solid rgba(184, 155, 102, 0.6);
+  border-radius: 6px;
+  padding: 4px 12px;
+  margin: 0 auto 6px auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.7);
+}
