@@ -1,6 +1,9 @@
 let OBR = null;
 let isGmUser = false;
 let myConnId = "";
+let myPlayerName = "";
+const seenRolls = {};
+
 const META_KEY = "fh-coin-toss/rolls";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
 
@@ -32,7 +35,11 @@ function playSingleSlot(videoId, sideFile) {
 }
 
 function runCombination(a, b, user = "", isSecret = false) {
-  const label = isSecret ? `Скрытый бросок (${user || "ГМ"})` : (user ? `Бросает: ${user}` : "Бросок...");
+  const label = isSecret
+    ? `Скрытый бросок (${user || "ГМ"})`
+    : user
+      ? `Бросает: ${user}`
+      : "Бросок...";
   updateBanner(label, Boolean(user || isSecret));
 
   const audio = b ? soundLucky : soundSingle;
@@ -50,17 +57,27 @@ function runCombination(a, b, user = "", isSecret = false) {
   }
 }
 
+function handleIncomingRoll(roll) {
+  if (!roll || !roll.connId || roll.connId === myConnId) return;
+  const prevTs = seenRolls[roll.connId] || 0;
+  if (roll.ts <= prevTs) return;
+  seenRolls[roll.connId] = roll.ts;
+
+  runCombination(roll.a, roll.b, roll.user, false);
+}
+
 async function handleRoll(isLucky) {
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
+  const ts = Date.now();
 
   const secretBox = document.getElementById("gm-secret-check");
   const isSecret = Boolean(isGmUser && secretBox && secretBox.checked === true);
 
-  let user = "";
+  let user = myPlayerName;
   if (OBR && OBR.isAvailable) {
     try {
-      user = await OBR.player.getName();
+      if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
       if (!isSecret) {
@@ -69,7 +86,7 @@ async function handleRoll(isLucky) {
           b,
           user,
           connId: myConnId || Math.random().toString(36).slice(2),
-          ts: Date.now()
+          ts
         };
 
         OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
@@ -89,7 +106,9 @@ const initialSync = new URLSearchParams(window.location.search).get("sync");
 if (initialSync) {
   document.documentElement.classList.add("viewer-mode");
   const setViewer = () => document.body.classList.add("viewer-mode");
-  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", setViewer) : setViewer();
+  document.readyState === "loading"
+    ? document.addEventListener("DOMContentLoaded", setViewer)
+    : setViewer();
 }
 
 function bindControls() {
@@ -108,12 +127,14 @@ function bindControls() {
   }
 }
 
-document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", bindControls) : bindControls();
+document.readyState === "loading"
+  ? document.addEventListener("DOMContentLoaded", bindControls)
+  : bindControls();
 
 async function loadObrSdk() {
   const urls = [
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
-    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+    "https://esm.sh",
+    "https://jsdelivr.net"
   ];
   for (const url of urls) {
     try {
@@ -132,18 +153,42 @@ async function loadObrSdk() {
     const role = await OBR.player.getRole();
     isGmUser = role === "GM";
     myConnId = await OBR.player.getConnectionId();
+    myPlayerName = await OBR.player.getName();
 
     const gmBox = document.getElementById("gm-controls");
     if (gmBox && isGmUser && !initialSync) {
       gmBox.style.display = "block";
     }
 
+    // Запоминаем старые броски из метаданных комнаты при открытии окна
+    const initMeta = await OBR.room.getMetadata();
+    const initRolls = initMeta[META_KEY] || {};
+    for (const id in initRolls) {
+      if (initRolls[id] && initRolls[id].ts) {
+        seenRolls[id] = initRolls[id].ts;
+      }
+    }
+
+    // 1. Отрисовка броска при открытии всплывающего уведомления
     if (initialSync) {
       try {
         const parsed = JSON.parse(decodeURIComponent(initialSync));
+        if (parsed.connId && parsed.ts) {
+          seenRolls[parsed.connId] = parsed.ts;
+        }
         document.body.classList.add("viewer-mode");
         runCombination(parsed.a, parsed.b, parsed.user, false);
       } catch (_) {}
     }
+
+    // 2. Живое обновление, если окно игрока уже открыто вручную
+    OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => handleIncomingRoll(ev.data));
+
+    OBR.room.onMetadataChange((meta) => {
+      const rolls = meta[META_KEY] || {};
+      for (const id in rolls) {
+        handleIncomingRoll(rolls[id]);
+      }
+    });
   });
 })();
