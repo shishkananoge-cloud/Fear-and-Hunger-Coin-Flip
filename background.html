@@ -5,8 +5,8 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
-        "https://esm.sh",
-        "https://jsdelivr.net"
+        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
+        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
       ];
       for (const url of urls) {
         try {
@@ -28,7 +28,7 @@
       OBR.onReady(async () => {
         const myConnId = await OBR.player.getConnectionId();
 
-        // Запоминаем уже существующие старые броски при входе, чтобы не спамить ими при загрузке
+        // Запоминаем старые броски при входе в комнату
         const initMeta = await OBR.room.getMetadata();
         const initRolls = initMeta[META_KEY] || {};
         for (const id in initRolls) {
@@ -37,30 +37,36 @@
           }
         }
 
-        const triggerPopup = async (roll) => {
-          if (!roll || !roll.connId || roll.connId === myConnId) return;
+        const showFloatingOverlay = async (roll) => {
+          if (!roll || !roll.connId || roll.secret) return;
           const prevTs = seenByPlayer[roll.connId] || 0;
           if (roll.ts <= prevTs) return;
           seenByPlayer[roll.connId] = roll.ts;
+
+          // Не дублируем оверлей самому себе, если у бросающего уже открыто основное меню
+          if (roll.connId === myConnId) return;
 
           if (closeTimer) clearTimeout(closeTimer);
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           await OBR.popover.open({
-            id: "coin-toss-alert",
-            url: `${BASE_URL}/index.html?v=241&sync=${syncStr}&t=${roll.ts}`,
-            height: 270,
-            width: 300,
+            id: "coin-toss-overlay",
+            url: `${BASE_URL}/index.html?v=250&sync=${syncStr}&t=${roll.ts}`,
+            height: 240,
+            width: 320,
+            anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
+            transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
+            marginThreshold: 16,
             disableClickAway: true,
             hidePaper: true
           });
 
           closeTimer = setTimeout(() => {
-            OBR.popover.close("coin-toss-alert").catch(() => {});
+            OBR.popover.close("coin-toss-overlay").catch(() => {});
           }, 5500);
         };
 
-        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => triggerPopup(ev.data));
+        OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showFloatingOverlay(ev.data));
 
         OBR.room.onMetadataChange((meta) => {
           const rolls = meta[META_KEY] || {};
@@ -68,11 +74,11 @@
           for (const id in rolls) {
             const r = rolls[id];
             const prevTs = seenByPlayer[id] || 0;
-            if (r && r.connId !== myConnId && r.ts > prevTs) {
+            if (r && !r.secret && r.ts > prevTs) {
               if (!newest || r.ts > newest.ts) newest = r;
             }
           }
-          if (newest) triggerPopup(newest);
+          if (newest) showFloatingOverlay(newest);
         });
       });
     }
