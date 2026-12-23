@@ -47,7 +47,7 @@ function runCombination(a, b, user = "", isSecret = false) {
 
   const slotB = document.getElementById("slot-b");
   if (b) {
-    if (slotB) slotB.style.display = "block";
+    if (slotB) slotB.style.display = "flex";
     playSingleSlot("coin-a", a);
     playSingleSlot("coin-b", b);
   } else {
@@ -70,7 +70,6 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
-      // Отправляем в комнату только если НЕ включён скрытый бросок ГМ
       if (!isSecret) {
         const payload = {
           a,
@@ -125,14 +124,15 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
-    "./obr-sdk.js",
     ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
+    "./obr-sdk.js"
   ];
   for (const url of urls) {
     try {
       const mod = await import(url);
-      if (mod && mod.default) return mod.default;
+      const sdk = mod && (mod.default || mod);
+      if (sdk && typeof sdk.onReady === "function") return sdk;
     } catch (_) {}
   }
   return null;
@@ -153,7 +153,6 @@ async function loadObrSdk() {
       gmBox.style.display = "block";
     }
 
-    // Отрисовка ТОЛЬКО в прозрачном верхнем окне трансляции (?sync=...)
     if (initialSync) {
       try {
         const parsed = JSON.parse(decodeURIComponent(initialSync));
