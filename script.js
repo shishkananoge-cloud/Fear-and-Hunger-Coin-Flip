@@ -3,7 +3,7 @@ let isGmUser = false;
 let myConnId = "";
 let myPlayerName = "";
 
-const META_KEY = "fh-coin-toss/rolls";
+const META_KEY = "fh-coin-toss/last-roll";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
@@ -60,43 +60,46 @@ async function handleRoll(isLucky) {
   const a = Math.random() < 0.5 ? "Head" : "Tail";
   const b = isLucky ? (Math.random() < 0.5 ? "Head" : "Tail") : null;
   const ts = Date.now();
-  const rollId = `${ts}-${Math.random().toString(36).slice(2, 8)}`;
+  const rollId = `${ts}-${Math.random().toString(36).slice(2, 9)}`;
 
   const secretBox = document.getElementById("gm-secret-check");
   const isSecret = Boolean(isGmUser && secretBox && secretBox.checked === true);
 
   let user = myPlayerName;
+
+  // Сразу запускаем анимацию у себя, не заставляя игрока ждать сеть
+  runCombination(a, b, user, isSecret);
+
   if (OBR && OBR.isAvailable) {
     try {
-      if (!user) user = await OBR.player.getName();
-      if (!myConnId) myConnId = await OBR.player.getConnectionId();
+      if (!user) {
+        user = await OBR.player.getName();
+        myPlayerName = user;
+        updateBanner(isSecret ? `Скрытый бросок (${user || "ГМ"})` : `Бросает: ${user}`, true);
+      }
+      if (!myConnId) {
+        myConnId = await OBR.player.getConnectionId();
+      }
 
       if (!isSecret) {
         const payload = {
           rollId,
           a,
           b,
-          user,
-          connId: myConnId || "player",
+          user: user || (isGmUser ? "GM" : "Игрок"),
+          connId: myConnId || "unknown",
           ts,
           secret: false
         };
 
-        OBR.broadcast.sendMessage(BROADCAST_KEY, payload, { destination: "ALL" }).catch(() => {});
+        // 1. Мгновенная рассылка всем остальным в комнате
+        await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
 
-        const meta = await OBR.room.getMetadata();
-        const prevRolls = meta[META_KEY] || {};
-        const keys = Object.keys(prevRolls).slice(-4);
-        const nextRolls = {};
-        for (const k of keys) nextRolls[k] = prevRolls[k];
-        nextRolls[rollId] = payload;
-
-        await OBR.room.setMetadata({ [META_KEY]: nextRolls });
+        // 2. Дублирование в метаданные комнаты как гарантированный резервный канал
+        await OBR.room.setMetadata({ [META_KEY]: payload }).catch(() => {});
       }
     } catch (_) {}
   }
-
-  runCombination(a, b, user, isSecret);
 }
 
 const initialSync = new URLSearchParams(window.location.search).get("sync");
