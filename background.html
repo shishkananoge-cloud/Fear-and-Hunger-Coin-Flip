@@ -5,14 +5,15 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
-        "./obr-sdk.js",
         ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
+        "./obr-sdk.js"
       ];
       for (const url of urls) {
         try {
           const mod = await import(url);
-          if (mod && mod.default) return mod.default;
+          const sdk = mod && (mod.default || mod);
+          if (sdk && typeof sdk.onReady === "function") return sdk;
         } catch (_) {}
       }
       return null;
@@ -46,7 +47,7 @@
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           await OBR.popover.open({
             id: "coin-toss-overlay",
-            url: `${BASE_URL}/index.html?v=280&sync=${syncStr}&t=${roll.ts}`,
+            url: `${BASE_URL}/index.html?v=290&sync=${syncStr}&t=${roll.ts}`,
             height: 240,
             width: 320,
             anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
