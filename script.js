@@ -58,12 +58,15 @@ function runCombination(a, b, user = "", isSecret = false) {
 }
 
 function handleIncomingRoll(roll) {
-  if (!roll || !roll.connId || roll.connId === myConnId) return;
+  if (!roll || !roll.connId || roll.connId === myConnId || roll.secret) return;
   const prevTs = seenRolls[roll.connId] || 0;
   if (roll.ts <= prevTs) return;
   seenRolls[roll.connId] = roll.ts;
 
-  runCombination(roll.a, roll.b, roll.user, false);
+  // Если у игрока вручную открыта вкладка расширения, обновляем и её
+  if (!initialSync) {
+    runCombination(roll.a, roll.b, roll.user, false);
+  }
 }
 
 async function handleRoll(isLucky) {
@@ -80,16 +83,18 @@ async function handleRoll(isLucky) {
       if (!user) user = await OBR.player.getName();
       if (!myConnId) myConnId = await OBR.player.getConnectionId();
 
+      // Если включён скрытый бросок ГМ — не отправляем ни в broadcast, ни в metadata
       if (!isSecret) {
         const payload = {
           a,
           b,
           user,
           connId: myConnId || Math.random().toString(36).slice(2),
-          ts
+          ts,
+          secret: false
         };
 
-        OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
+        await OBR.broadcast.sendMessage(BROADCAST_KEY, payload);
 
         const meta = await OBR.room.getMetadata();
         const rolls = Object.assign({}, meta[META_KEY] || {});
@@ -133,8 +138,8 @@ document.readyState === "loading"
 
 async function loadObrSdk() {
   const urls = [
-    "https://esm.sh",
-    "https://jsdelivr.net"
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
+    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
   ];
   for (const url of urls) {
     try {
@@ -160,7 +165,6 @@ async function loadObrSdk() {
       gmBox.style.display = "block";
     }
 
-    // Запоминаем старые броски из метаданных комнаты при открытии окна
     const initMeta = await OBR.room.getMetadata();
     const initRolls = initMeta[META_KEY] || {};
     for (const id in initRolls) {
@@ -169,7 +173,6 @@ async function loadObrSdk() {
       }
     }
 
-    // 1. Отрисовка броска при открытии всплывающего уведомления
     if (initialSync) {
       try {
         const parsed = JSON.parse(decodeURIComponent(initialSync));
@@ -181,7 +184,6 @@ async function loadObrSdk() {
       } catch (_) {}
     }
 
-    // 2. Живое обновление, если окно игрока уже открыто вручную
     OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => handleIncomingRoll(ev.data));
 
     OBR.room.onMetadataChange((meta) => {
