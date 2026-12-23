@@ -23,48 +23,50 @@
     const META_KEY = "fh-coin-toss/rolls";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
     let closeTimer = null;
-    const seenByPlayer = {};
+    const handledIds = new Set();
 
     if (OBR) {
       OBR.onReady(async () => {
-        const initMeta = await OBR.room.getMetadata();
-        const initRolls = initMeta[META_KEY] || {};
-        for (const id in initRolls) {
-          if (initRolls[id] && initRolls[id].ts) {
-            seenByPlayer[id] = initRolls[id].ts;
-          }
-        }
+        const myConnId = await OBR.player.getConnectionId();
 
         const showFloatingOverlay = async (roll) => {
-          if (!roll || !roll.connId || roll.secret) return;
-          const prevTs = seenByPlayer[roll.connId] || 0;
-          if (roll.ts <= prevTs) return;
-          seenByPlayer[roll.connId] = roll.ts;
+          if (!roll || !roll.rollId || roll.secret) return;
+          // Защита от двойного срабатывания одного и того же броска (из broadcast и metadata)
+          if (handledIds.has(roll.rollId)) return;
+          handledIds.add(roll.rollId);
+
+          // Игнорируем старые броски из истории комнаты (старше 10 секунд)
+          if (roll.ts && Math.abs(Date.now() - roll.ts) > 10000) return;
 
           if (closeTimer) clearTimeout(closeTimer);
 
+          // Принудительно закрываем предыдущий оверлей, чтобы новый гарантированно появился
+          try {
+            await OBR.popover.close("coin-toss-overlay");
+          } catch (_) {}
+
+          await new Promise((r) => setTimeout(r, 60));
+
           const syncStr = encodeURIComponent(JSON.stringify(roll));
-          const centerX = Math.max(180, Math.round((window.parent?.innerWidth || window.innerWidth || 1200) / 2));
 
           try {
             await OBR.popover.open({
               id: "coin-toss-overlay",
-              url: `${BASE_URL}/index.html?v=300&sync=${syncStr}&t=${roll.ts}`,
+              url: `${BASE_URL}/index.html?v=320&sync=${syncStr}&t=${roll.rollId}`,
               height: 240,
-              width: 320,
-              anchorPosition: { left: centerX, top: 68 },
+              width: 300,
+              anchorPosition: { left: 420, top: 68 },
               anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
               transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
               disableClickAway: true,
               hidePaper: true
             });
-          } catch (err) {
-            // Запасной вариант без anchorPosition, если родительский экран недоступен
+          } catch (_) {
             await OBR.popover.open({
               id: "coin-toss-overlay",
-              url: `${BASE_URL}/index.html?v=300&sync=${syncStr}&t=${roll.ts}`,
+              url: `${BASE_URL}/index.html?v=320&sync=${syncStr}&t=${roll.rollId}`,
               height: 240,
-              width: 320,
+              width: 300,
               disableClickAway: true,
               hidePaper: true
             }).catch(() => {});
@@ -75,19 +77,15 @@
           }, 5500);
         };
 
+        // Основной канал: срабатывает мгновенно для всех остальных (включая ГМ)
         OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => showFloatingOverlay(ev.data));
 
+        // Резервный канал: срабатывает для всех в комнате (включая самого бросающего и ГМ)
         OBR.room.onMetadataChange((meta) => {
           const rolls = meta[META_KEY] || {};
-          let newest = null;
           for (const id in rolls) {
-            const r = rolls[id];
-            const prevTs = seenByPlayer[id] || 0;
-            if (r && !r.secret && r.ts > prevTs) {
-              if (!newest || r.ts > newest.ts) newest = r;
-            }
+            showFloatingOverlay(rolls[id]);
           }
-          if (newest) showFloatingOverlay(newest);
         });
       });
     }
