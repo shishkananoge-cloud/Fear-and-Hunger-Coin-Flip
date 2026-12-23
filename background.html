@@ -5,9 +5,9 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
+        "./obr-sdk.js",
         "https://jsdelivr.net",
-        "https://esm.sh",
-        "https://unpkg.com"
+        "https://esm.sh"
       ];
       for (const url of urls) {
         try {
@@ -29,8 +29,6 @@
 
     if (OBR) {
       OBR.onReady(async () => {
-        const myConnId = await OBR.player.getConnectionId();
-
         const initMeta = await OBR.room.getMetadata();
         const initRolls = initMeta[META_KEY] || {};
         for (const id in initRolls) {
