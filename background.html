@@ -5,14 +5,17 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
-        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0"].join("."),
-        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join(".")
+        "https://jsdelivr.net",
+        "https://esm.sh",
+        "https://unpkg.com"
       ];
       for (const url of urls) {
         try {
           const mod = await import(url);
           if (mod && mod.default) return mod.default;
-        } catch (_) {}
+        } catch (e) {
+          console.warn("SDK load failed:", url, e);
+        }
       }
       return null;
     }
@@ -28,7 +31,6 @@
       OBR.onReady(async () => {
         const myConnId = await OBR.player.getConnectionId();
 
-        // Запоминаем старые броски при входе в комнату
         const initMeta = await OBR.room.getMetadata();
         const initRolls = initMeta[META_KEY] || {};
         for (const id in initRolls) {
@@ -43,15 +45,12 @@
           if (roll.ts <= prevTs) return;
           seenByPlayer[roll.connId] = roll.ts;
 
-          // Не дублируем оверлей самому себе, если у бросающего уже открыто основное меню
-          if (roll.connId === myConnId) return;
-
           if (closeTimer) clearTimeout(closeTimer);
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           await OBR.popover.open({
             id: "coin-toss-overlay",
-            url: `${BASE_URL}/index.html?v=250&sync=${syncStr}&t=${roll.ts}`,
+            url: `${BASE_URL}/index.html?v=260&sync=${syncStr}&t=${roll.ts}`,
             height: 240,
             width: 320,
             anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
