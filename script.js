@@ -1,5 +1,4 @@
-import OBR from "https://esm.sh";
-
+let OBR = null;
 let isObrReady = false;
 let isGmUser = false;
 let myConnId = "";
@@ -71,7 +70,7 @@ async function handleRoll(isLucky) {
 
   runCombination(a, b, user, isSecret);
 
-  if (isObrReady) {
+  if (OBR && isObrReady) {
     try {
       if (!user) {
         user = await OBR.player.getName();
@@ -129,23 +128,43 @@ document.readyState === "loading"
   ? document.addEventListener("DOMContentLoaded", bindControls)
   : bindControls();
 
-OBR.onReady(async () => {
-  isObrReady = true;
-  const role = await OBR.player.getRole();
-  isGmUser = role === "GM";
-  myConnId = await OBR.player.getConnectionId();
-  myPlayerName = await OBR.player.getName();
-
-  const gmBox = document.getElementById("gm-controls");
-  if (gmBox && isGmUser && !initialSync) {
-    gmBox.style.display = "block";
-  }
-
-  if (initialSync) {
+async function loadObrSdk() {
+  const urls = [
+    ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
+    ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+  ];
+  for (const url of urls) {
     try {
-      const parsed = JSON.parse(decodeURIComponent(initialSync));
-      document.body.classList.add("viewer-mode");
-      runCombination(parsed.a, parsed.b, parsed.user, false);
+      const mod = await import(url);
+      const sdk = mod && (mod.default || mod);
+      if (sdk && typeof sdk.onReady === "function") return sdk;
     } catch (_) {}
   }
-});
+  return null;
+}
+
+(async () => {
+  OBR = await loadObrSdk();
+  if (!OBR) return;
+
+  OBR.onReady(async () => {
+    isObrReady = true;
+    const role = await OBR.player.getRole();
+    isGmUser = role === "GM";
+    myConnId = await OBR.player.getConnectionId();
+    myPlayerName = await OBR.player.getName();
+
+    const gmBox = document.getElementById("gm-controls");
+    if (gmBox && isGmUser && !initialSync) {
+      gmBox.style.display = "block";
+    }
+
+    if (initialSync) {
+      try {
+        const parsed = JSON.parse(decodeURIComponent(initialSync));
+        document.body.classList.add("viewer-mode");
+        runCombination(parsed.a, parsed.b, parsed.user, false);
+      } catch (_) {}
+    }
+  });
+})();
