@@ -4,7 +4,7 @@ let isGmUser = false;
 let myConnId = "";
 let myPlayerName = "";
 
-const META_KEY = "fh-coin-toss/last-roll";
+const META_KEY = "fh-coin-toss/player-roll";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
 
 const soundSingle = new Audio("assets/flip_coin.mp3");
@@ -92,8 +92,11 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
+        // 1. Мгновенная рассылка по broadcast
         await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
-        await OBR.room.setMetadata({ [META_KEY]: payload }).catch(() => {});
+
+        // 2. Запись в собственные метаданные игрока (доступно всем игрокам без прав ГМ)
+        await OBR.player.setMetadata({ [META_KEY]: payload }).catch(() => {});
       }
     } catch (_) {}
   }
