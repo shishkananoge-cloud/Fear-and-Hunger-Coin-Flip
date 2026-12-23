@@ -5,8 +5,9 @@
   <script type="module">
     async function loadObrSdk() {
       const urls = [
-        ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
+        "./obr-sdk.js",
+        "https://jsdelivr.net",
+        "https://esm.sh"
       ];
       for (const url of urls) {
         try {
@@ -27,9 +28,6 @@
 
     if (OBR) {
       OBR.onReady(async () => {
-        const myConnId = await OBR.player.getConnectionId();
-
-        // Запоминаем ID последнего броска при входе в комнату, чтобы не показывать старый бросок
         try {
           const initMeta = await OBR.room.getMetadata();
           if (initMeta[META_KEY] && initMeta[META_KEY].rollId) {
@@ -42,14 +40,10 @@
           if (roll.rollId === lastShownRollId) return;
           lastShownRollId = roll.rollId;
 
-          // Не показываем дубль самому бросающему (он видит бросок в своём меню)
-          if (roll.connId && roll.connId === myConnId) return;
-
           if (closeTimer) clearTimeout(closeTimer);
 
-          // Закрываем предыдущий оверлей, чтобы новый бросок гарантированно отрисовался
           await OBR.popover.close("coin-toss-overlay").catch(() => {});
-          await new Promise((r) => setTimeout(r, 80));
+          await new Promise((r) => setTimeout(r, 60));
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
