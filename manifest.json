@@ -1,6 +1,6 @@
 {
   "name": "Fear & Hunger Coin Flip",
-  "version": "2.6.0",
+  "version": "2.7.0",
   "manifest_version": 1,
   "background_url": "/Fear-and-Hunger-Coin-Flip/background.html?v=260",
   "action": {
