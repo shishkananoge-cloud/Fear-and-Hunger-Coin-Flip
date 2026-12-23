@@ -41,18 +41,34 @@
 
           if (closeTimer) clearTimeout(closeTimer);
 
+          await OBR.popover.close("coin-toss-overlay").catch(() => {});
+          await new Promise((r) => setTimeout(r, 70));
+
           const syncStr = encodeURIComponent(JSON.stringify(roll));
           const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
 
-          await OBR.popover.open({
-            id: "coin-toss-overlay",
-            url: overlayUrl,
-            height: 240,
-            width: 300,
-            anchorPosition: { left: 260, top: 70 },
-            disableClickAway: true,
-            hidePaper: true
-          }).catch(() => {});
+          try {
+            await OBR.popover.open({
+              id: "coin-toss-overlay",
+              url: overlayUrl,
+              height: 240,
+              width: 300,
+              anchorPosition: { left: 320, top: 68 },
+              anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
+              transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
+              disableClickAway: true,
+              hidePaper: true
+            });
+          } catch (_) {
+            await OBR.popover.open({
+              id: "coin-toss-overlay",
+              url: overlayUrl,
+              height: 240,
+              width: 300,
+              disableClickAway: true,
+              hidePaper: true
+            }).catch(() => {});
+          }
 
           closeTimer = setTimeout(() => {
             OBR.popover.close("coin-toss-overlay").catch(() => {});
