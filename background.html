@@ -6,8 +6,7 @@
     async function loadObrSdk() {
       const urls = [
         ["https://cdn", "jsdelivr", "net/npm/@owlbear-rodeo/sdk@2.3.0/+esm"].join("."),
-        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join("."),
-        "./obr-sdk.js"
+        ["https://esm", "sh/@owlbear-rodeo/sdk@2.3.0?bundle"].join(".")
       ];
       for (const url of urls) {
         try {
@@ -45,17 +44,31 @@
           if (closeTimer) clearTimeout(closeTimer);
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
-          await OBR.popover.open({
-            id: "coin-toss-overlay",
-            url: `${BASE_URL}/index.html?v=290&sync=${syncStr}&t=${roll.ts}`,
-            height: 240,
-            width: 320,
-            anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
-            transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
-            marginThreshold: 16,
-            disableClickAway: true,
-            hidePaper: true
-          });
+          const centerX = Math.max(180, Math.round((window.parent?.innerWidth || window.innerWidth || 1200) / 2));
+
+          try {
+            await OBR.popover.open({
+              id: "coin-toss-overlay",
+              url: `${BASE_URL}/index.html?v=300&sync=${syncStr}&t=${roll.ts}`,
+              height: 240,
+              width: 320,
+              anchorPosition: { left: centerX, top: 68 },
+              anchorOrigin: { horizontal: "CENTER", vertical: "TOP" },
+              transformOrigin: { horizontal: "CENTER", vertical: "TOP" },
+              disableClickAway: true,
+              hidePaper: true
+            });
+          } catch (err) {
+            // Запасной вариант без anchorPosition, если родительский экран недоступен
+            await OBR.popover.open({
+              id: "coin-toss-overlay",
+              url: `${BASE_URL}/index.html?v=300&sync=${syncStr}&t=${roll.ts}`,
+              height: 240,
+              width: 320,
+              disableClickAway: true,
+              hidePaper: true
+            }).catch(() => {});
+          }
 
           closeTimer = setTimeout(() => {
             OBR.popover.close("coin-toss-overlay").catch(() => {});
