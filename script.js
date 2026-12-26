@@ -3,6 +3,7 @@ let isObrReady = false;
 let isGmUser = false;
 let myConnId = "";
 let myPlayerName = "";
+let isMuted = localStorage.getItem("fh_coin_muted") === "1";
 
 const META_KEY = "fh-coin-toss/player-roll";
 const BROADCAST_KEY = "fh-coin-toss/broadcast";
@@ -11,6 +12,14 @@ const soundSingle = new Audio("assets/flip_coin.mp3");
 const soundLucky = new Audio("assets/flip_Lucky_coin.mp3");
 soundSingle.preload = "auto";
 soundLucky.preload = "auto";
+
+function updateMuteUi() {
+  const btn = document.getElementById("mute-toggle");
+  if (!btn) return;
+  btn.textContent = isMuted ? "🔇" : "🔊";
+  btn.classList.toggle("is-muted", isMuted);
+  btn.title = isMuted ? "Включить звук" : "Отключить звук";
+}
 
 function updateBanner(msg, showSigil = false) {
   const textEl = document.getElementById("banner-text");
@@ -42,9 +51,11 @@ function runCombination(a, b, user = "", isSecret = false) {
       : "Бросок...";
   updateBanner(label, Boolean(user || isSecret));
 
-  const audio = b ? soundLucky : soundSingle;
-  audio.currentTime = 0;
-  audio.play().catch(() => {});
+  if (!isMuted) {
+    const audio = b ? soundLucky : soundSingle;
+    audio.currentTime = 0;
+    audio.play().catch(() => {});
+  }
 
   const slotB = document.getElementById("slot-b");
   if (b) {
@@ -54,6 +65,21 @@ function runCombination(a, b, user = "", isSecret = false) {
   } else {
     if (slotB) slotB.style.display = "none";
     playSingleSlot("coin-a", a);
+  }
+}
+
+async function sendRollWithRetry(payload) {
+  try {
+    await OBR.broadcast.sendMessage(BROADCAST_KEY, payload);
+  } catch (_) {}
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      await OBR.player.setMetadata({ [META_KEY]: payload });
+      break;
+    } catch (_) {
+      await new Promise((r) => setTimeout(r, 150));
+    }
   }
 }
 
@@ -92,11 +118,7 @@ async function handleRoll(isLucky) {
           secret: false
         };
 
-        // 1. Мгновенная рассылка по broadcast
-        await OBR.broadcast.sendMessage(BROADCAST_KEY, payload).catch(() => {});
-
-        // 2. Запись в собственные метаданные игрока (доступно всем игрокам без прав ГМ)
-        await OBR.player.setMetadata({ [META_KEY]: payload }).catch(() => {});
+        await sendRollWithRetry(payload);
       }
     } catch (_) {}
   }
@@ -115,6 +137,7 @@ function bindControls() {
   const btnOne = document.getElementById("one-coin");
   const btnTwo = document.getElementById("two-coins");
   const secretBox = document.getElementById("gm-secret-check");
+  const muteBtn = document.getElementById("mute-toggle");
 
   if (btnOne) btnOne.onclick = () => handleRoll(false);
   if (btnTwo) btnTwo.onclick = () => handleRoll(true);
@@ -123,6 +146,17 @@ function bindControls() {
     secretBox.checked = localStorage.getItem("fh_gm_secret") === "1";
     secretBox.onchange = () => {
       localStorage.setItem("fh_gm_secret", secretBox.checked ? "1" : "0");
+    };
+  }
+
+  updateMuteUi();
+  if (muteBtn) {
+    muteBtn.onclick = () => {
+      isMuted = !isMuted;
+      localStorage.setItem("fh_coin_muted", isMuted ? "1" : "0");
+      soundSingle.pause();
+      soundLucky.pause();
+      updateMuteUi();
     };
   }
 }
