@@ -22,12 +22,14 @@
     const BASE_URL = window.location.origin + "/Fear-and-Hunger-Coin-Flip";
     const META_KEY = "fh-coin-toss/player-roll";
     const BROADCAST_KEY = "fh-coin-toss/broadcast";
+
     let closeTimer = null;
+    let slotIndex = 0;
     const handledRollIds = new Set();
 
     if (OBR) {
       OBR.onReady(async () => {
-        // Запоминаем уже существующие броски всех игроков при входе в комнату
+        // Игнорируем только те броски, которые уже лежали в комнате ДО нашего подключения
         try {
           const party = await OBR.party.getPlayers();
           for (const p of party) {
@@ -39,19 +41,28 @@
         const showFloatingOverlay = async (roll) => {
           if (!roll || !roll.rollId || roll.secret) return;
           if (handledRollIds.has(roll.rollId)) return;
+
           handledRollIds.add(roll.rollId);
+          if (handledRollIds.size > 100) {
+            const oldest = handledRollIds.values().next().value;
+            handledRollIds.delete(oldest);
+          }
 
           if (closeTimer) clearTimeout(closeTimer);
 
-          await OBR.popover.close("coin-toss-overlay").catch(() => {});
-          await new Promise((r) => setTimeout(r, 70));
+          // Чередуем ID окна (0 и 1), чтобы Owlbear Rodeo никогда не блокировал повторное открытие
+          const prevId = `coin-toss-overlay-${slotIndex}`;
+          slotIndex = slotIndex === 0 ? 1 : 0;
+          const activeId = `coin-toss-overlay-${slotIndex}`;
+
+          OBR.popover.close(prevId).catch(() => {});
 
           const syncStr = encodeURIComponent(JSON.stringify(roll));
-          const overlayUrl = `${BASE_URL}/index.html?v=${Date.now()}&sync=${syncStr}`;
+          const overlayUrl = `${BASE_URL}/index.html?v=360&sync=${syncStr}&r=${roll.rollId}`;
 
           try {
             await OBR.popover.open({
-              id: "coin-toss-overlay",
+              id: activeId,
               url: overlayUrl,
               height: 240,
               width: 300,
@@ -63,7 +74,7 @@
             });
           } catch (_) {
             await OBR.popover.open({
-              id: "coin-toss-overlay",
+              id: activeId,
               url: overlayUrl,
               height: 240,
               width: 300,
@@ -73,20 +84,29 @@
           }
 
           closeTimer = setTimeout(() => {
-            OBR.popover.close("coin-toss-overlay").catch(() => {});
+            OBR.popover.close(activeId).catch(() => {});
           }, 5500);
         };
 
-        // 1. Мгновенный приём через broadcast
+        // 1. Мгновенный канал
         OBR.broadcast.onMessage(BROADCAST_KEY, (ev) => {
-          showFloatingOverlay(ev.data);
+          if (ev && ev.data) showFloatingOverlay(ev.data);
         });
 
-        // 2. Гарантированный приём через метаданные каждого игрока в группе (работает для всех без прав ГМ)
+        // 2. Надёжный канал синхронизации состояния игроков
         OBR.party.onChange((players) => {
+          if (!Array.isArray(players)) return;
+          // Собираем все новые броски и сортируем по времени, чтобы показать самый свежий
+          const freshRolls = [];
           for (const p of players) {
-            const r = p.metadata && p.metadata[META_KEY];
-            if (r) showFloatingOverlay(r);
+            const r = p && p.metadata && p.metadata[META_KEY];
+            if (r && r.rollId && !r.secret && !handledRollIds.has(r.rollId)) {
+              freshRolls.push(r);
+            }
+          }
+          freshRolls.sort((a, b) => (a.ts || 0) - (b.ts || 0));
+          for (const r of freshRolls) {
+            showFloatingOverlay(r);
           }
         });
       });
